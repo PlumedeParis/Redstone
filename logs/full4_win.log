@@ -303,3 +303,8 @@ move 294 N -> WIN score 13 wall 7.6s tick 5763rt
 WIN reached: OK score 13 WINL True LOSE False
 move 295 E -> ok score 0 wall 10.1s tick 1796rt
 move 296 N -> ok score 0 wall 6.0s tick 3267rt
+move 297 W -> ok score 0 wall 4.8s tick 2209rt
+move 298 W -> ok score 0 wall 3.7s tick 2219rt
+move 299 W -> ok score 0 wall 4.1s tick 2219rt
+move 300 S -> ok score 0 wall 4.6s tick 2209rt
+errors 0 games 6 wins 6 burnouts []
