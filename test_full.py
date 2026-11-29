@@ -1,0 +1,207 @@
+"""Full machine (controller + plant) vs reference Snake.
+usage: python3 test_full.py N moves seed [trace]"""
+import sys, random, time
+from collections import deque
+from sim import *
+import machine_full, plant_driver as pd, ram
+
+N = int(sys.argv[1]) if len(sys.argv) > 1 else 4
+MOVES = int(sys.argv[2]) if len(sys.argv) > 2 else 10
+SEED = int(sys.argv[3]) if len(sys.argv) > 3 else 1
+TRACE = 'trace' in sys.argv
+rng = random.Random(SEED)
+t0 = time.time()
+w, plant, ga, T = machine_full.build(N)
+# button inputs: solid blocks at the west end of the input lanes
+IN = {}
+for b in machine_full.BUTTON_ROWS:
+    z = ga.nets[b].row
+    p = (ga.u0 - 1, -1, z); w.solid(p, 'white_concrete', 'btn:' + b); w.solid((ga.u0 - 1, -2, z), 'stone')
+    IN[b] = p
+w.finalize(); machine_full.settle(w, ga)
+print('built', len(w.b), 'blocks', round(time.time() - t0, 1), 's; controller width', ga.u1 - ga.u0)
+pos = {}
+for p, b in w.b.items():
+    if b.label and b.label.startswith('ctl.') and b.label.endswith('.out'):
+        pos[b.label[4:-4]] = p
+status = {n: (machine_full.GA_EAST + 2, -1, ga.nets[n].row) for n in machine_full.STATUS}
+on = lambda n: w.on(pos[n])
+
+# port probes: controller side of every plant lane
+probes = {}
+for key, (z, x) in plant.lanes.items():
+    px = x if key[0] == 'TRUNK' else x - 1
+    probes[key] = (px, -1, z)
+events = []
+last = {k: w.on(p) for k, p in probes.items()}
+def hook(wd):
+    for k, p in probes.items():
+        v = wd.on(p)
+        if v != last[k]:
+            last[k] = v; events.append((wd.time // 2, k, v))
+
+def press(b, rt=10):
+    w.swap(IN[b], Block('rblock')); w.run(2 * rt, hook=hook if TRACE else None)
+    w.swap(IN[b], Block('solid', 'white_concrete'))
+
+def run_until(cond, maxrt, step=4):
+    for i in range(0, maxrt, step):
+        w.run(2 * step, hook=hook if TRACE else None)
+        if cond(): return i
+    return None
+
+
+OPP = pd.OPP
+
+class Ref:
+    def __init__(self):
+        y0 = N // 2 - 1
+        self.body = deque([(2, y0), (1, y0), (0, y0)])
+        self.dirs = {(0, y0): 'E', (1, y0): 'E'}
+        self.S = (1, y0); self.food = None; self.score = 0; self.fn = True; self.dead = False
+    def stepS(self):
+        sx, sy = self.S; self.S = ((sx + 1) % N, (sy + 1) % (N + 1))
+    def search(self):
+        while True:
+            sx, sy = self.S
+            if sy < N and (sx, sy) not in self.body:
+                self.food = (sx, sy); self.fn = False; return
+            self.stepS()
+    def move(self, d):
+        self.stepS()
+        hx, hy = self.body[0]; dx, dy = pd.DIRS[d]; nh = (hx + dx, hy + dy)
+        self.dirs[(hx, hy)] = d
+        eat = nh == self.food
+        if not eat:
+            t = self.body.pop(); self.dirs.pop(t, None)
+        if not (0 <= nh[0] < N and 0 <= nh[1] < N) or nh in self.body:
+            self.dead = True; return 'dead'
+        self.body.appendleft(nh)
+        if eat: self.food = None; self.score += 1; self.fn = True
+        if self.fn: self.search()
+        return 'eat' if eat else 'ok'
+    def expected(self):
+        b = {(c, r): (0, 0, 0) for c in range(N) for r in range(N)}
+        for p in self.body:
+            b[p] = (1, 0, 0) if p == self.body[0] else (1,) + pd.ENC[self.dirs[p]]
+        if self.food: b[self.food] = (0, 1, 0)
+        return b
+
+def board():
+    out = {}
+    for r in range(N):
+        for c in range(N):
+            out[(c, r)] = tuple(int(w.on((16 * c + 6, 1, 16 * r + zb))) for zb in ram.BITS.values())
+    return out
+def show(b):
+    return '\n'.join(''.join('#' if b[(c, r)][0] else ('*' if b[(c, r)][1] else '.') for c in range(N)) for r in range(N))
+
+errors = 0; games = 0
+PORT = {k: p for k, p in probes.items()}
+plast = {k: w.on(p) for k, p in PORT.items()}
+pev = []            # (rt, key, value)
+def phook(wd):
+    for k, p in PORT.items():
+        v = wd.on(p)
+        if v != plast[k]: plast[k] = v; pev.append((wd.time // 2, k, v))
+def check_ports():
+    """data/sel stable around every STB pulse; P/M/nRST stable around phi pulses"""
+    bad = []
+    def segs(key):
+        out = []; on_t = None
+        for (t, k, v) in pev:
+            if k != key: continue
+            if v: on_t = t
+            elif on_t is not None: out.append((on_t, t)); on_t = None
+        return out
+    def changes(key, a, b): return [t for (t, k, v) in pev if k == key and a <= t <= b]
+    M = 6
+    for (a, b) in segs(('TRUNK', 'STB')):
+        for d in ('dO', 'dD0', 'dD1'):
+            c = changes(('TRUNK', d), a - M, b + M)
+            if c:
+                prev = [t for (t, k, v) in pev if k == ('TRUNK', d) and t < a - M][-1:]
+                bad.append(f'data {d} changes {c} near STB {a}-{b} (previous change {prev})')
+        for r in ('HX', 'HY', 'TX', 'TY', 'SX', 'SY', 'ALLX', 'ALLY'):
+            for l in ('sel', 'nALL'):
+                if (r, l) in PORT:
+                    c = changes((r, l), a - 40, b + 40)
+                    if c: bad.append(f'{r}.{l} changes {c} near STB {a}-{b}')
+    for r in ('HX', 'HY', 'TX', 'TY', 'SX', 'SY'):
+        p1 = segs((r, 'phi1')); p2 = segs((r, 'phi2'))
+        for (a, b) in p1:
+            nxt = [s for s in p2 if s[0] >= a]
+            if not nxt: continue
+            c2a, c2b = nxt[0]
+            if c2a <= b: bad.append(f'{r} phi1 {a}-{b} overlaps phi2 {c2a}-{c2b}')
+            for l in ('P', 'M', 'nRST'):
+                if (r, l) in PORT:
+                    c = changes((r, l), a - M, c2b + M)
+                    if c: bad.append(f'{r}.{l} changes {c} during clock {a}-{c2b}')
+    pev.clear()
+    return bad
+start_seen = [False]
+def edge(wd):
+    v = wd.on(pos['START'])
+    r = v and not start_seen[0]; start_seen[0] = v
+    return r
+def wait_start(maxrt):
+    for i in range(maxrt):
+        w.run(2, hook=phook)
+        if edge(w): return i
+    return None
+
+t_last = time.time()
+press('BR'); ref = Ref(); cur = 'E'; nxt = 'E'
+moves = 0
+while moves < MOVES:
+    dt = wait_start(12000)
+    if dt is None:
+        if w.on(status['LOSE']) or not w.on(status['RUN']):
+            if not ref.dead:
+                errors += 1; print('UNEXPECTED STOP'); print(show(board()))
+                print({n: int(on(n)) for n in ('O1L', 'C3L', 'EATL', 'WALLL', 'TD0L', 'TD1L', 'LOSE', 'RUN', 'FN') if n in pos})
+                print('ref body', list(ref.body), 'food', ref.food, 'last move', cur)
+                for name in ('HX', 'HY', 'TX', 'TY'):
+                    vals = sorted((int(b.label[2:].split('.')[0]), int(w.on(p))) for p, b in w.b.items()
+                                  if b.label and b.label.startswith(name) and b.label.endswith('.S') and b.kind == 'solid')
+                    print(name, [k for k, v in vals if v])
+                break
+            print('game over, restarting'); games += 1
+            press('BR'); ref = Ref(); cur = 'E'; nxt = 'E'; continue
+        errors += 1; print('NO START'); break
+    if ref.dead:
+        errors += 1; print('controller continued after death'); break
+    pb = check_ports()
+    if pb:
+        print('PORT TIMING:', *pb[:6], sep='\n  ')
+    if moves > 0 or games > 0:
+        w.run(2 * 150, hook=phook)
+        got = board(); exp = ref.expected()
+        if got != exp:
+            errors += 1; print('MISMATCH at move', moves); print(show(got)); print('expected'); print(show(exp))
+            print([(k, got[k], exp[k]) for k in got if got[k] != exp[k]][:6]); break
+    else:
+        w.run(2 * 150, hook=phook)
+    # this tick moves in direction nxt (latched at +8)
+    cur = nxt
+    res = ref.move(cur)
+    # choose the next direction and press it now (after LD)
+    hx, hy = ref.body[0]
+    opts = [d for d in 'NSEW' if d != OPP[cur]]
+    safe = [d for d in opts if 0 <= hx + pd.DIRS[d][0] < N and 0 <= hy + pd.DIRS[d][1] < N
+            and (hx + pd.DIRS[d][0], hy + pd.DIRS[d][1]) not in list(ref.body)[:-1]]
+    if safe and ref.food and rng.random() < 0.8:
+        fx, fy = ref.food
+        d = min(safe, key=lambda d: abs(hx + pd.DIRS[d][0] - fx) + abs(hy + pd.DIRS[d][1] - fy) + rng.random() * 0.5)
+    elif rng.random() < 0.1:
+        d = rng.choice('NSEW')           # includes reverse presses (must be ignored)
+    else:
+        d = rng.choice(safe) if safe else rng.choice(opts)
+    if d != cur:
+        press('B' + d)
+    nxt = d if d != OPP[cur] else cur
+    moves += 1
+    print(f'move {moves} {cur} -> {res} score {ref.score} wall {round(time.time()-t_last,1)}s tick {dt}rt', flush=True)
+    t_last = time.time()
+print('errors', errors, 'games', games, 'burnouts', w.burnouts[:3])

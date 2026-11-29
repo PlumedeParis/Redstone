@@ -27,7 +27,7 @@ class Plant:
         self.y0 = N // 2 - 1
         self.ALLX_z = -4
         self.oHX = -20; self.oTX = -38; self.oSX = -56
-        self.zT0 = -60 - 2 * N - 2
+        self.zT0 = -60 - 2 * max(N, 10) - 2
         self.ALLY_z = self.zT0 - 4
         self.oHY = self.ALLY_z - 16; self.oTY = self.oHY - 18; self.oSY = self.oTY - 18
         self.ztop = self.oSY - 4
@@ -35,8 +35,14 @@ class Plant:
         self.outs = {}           # name -> (z, x) signals coming back to the controller
 
     # ---------------------------------------------------------------
+    def trunk_rows(self):
+        """rows (z) in the turn band where trunks meet the controller"""
+        z = self.zT0 + 2
+        return {'STB': z, 'dO': z + 2, 'dD0': z + 4, 'dD1': z + 6, 'bO': z + 8, 'bD0': z + 10, 'bD1': z + 12}
+
     def build(self, w):
         N = self.N
+        TR = self.trunk_rows()
         # ---------- board ----------
         f = Fab(w)
         for r in range(N):
@@ -111,15 +117,17 @@ class Plant:
         for name in CTRL_TRUNKS:
             xt = TRUNK_X[name]
             zs = [16 * r + lanez[name] for r in range(N)]
-            self._trunk(w, xt, self.ztop, zs[-1], +1, branch_z=zs)
+            self._trunk(w, xt, TR[name], zs[-1], +1, branch_z=zs)
             for z in zs: self._ctrl_branch(w, xt, z)
-            self.lanes[('TRUNK', name)] = (self.ztop, xt)
+            self._ctrl_top(w, xt, TR[name])
+            self.lanes[('TRUNK', name)] = (TR[name], xt - 5)
         for name in BUS_TRUNKS:
             xt = TRUNK_X[name]
             zs = [16 * r + lanez[name] for r in range(N)]
-            self._trunk(w, xt, self.ztop, zs[-1], -1, branch_z=zs + ([DUMMY_Z] if name == 'bO' else []))
+            self._trunk(w, xt, TR[name], zs[-1], -1, branch_z=zs + ([DUMMY_Z] if name == 'bO' else []))
             for z in zs: self._bus_branch(w, xt, z)
-            self.outs[name] = (self.ztop, xt)
+            self._bus_top(w, xt, TR[name])
+            self.outs[name] = (TR[name], xt - 5)
         return self
 
     # ---------------------------------------------------------------
@@ -127,7 +135,7 @@ class Plant:
         evs = [(x, k) for x, k in events.items()]
         return art.build_lane(w, art.Frame(), z, evs, d, xa, xb, segments=[(xa, xb)], label=f'L{z}')
 
-    def _line(self, w, pts, joins, label, end_solid=False, maxrun=12):
+    def _line(self, w, pts, joins, label, end_solid=False, maxrun=13):
         """overhead dust (y=3, glass y=2) along a polyline; repeaters keep strength.
         existing solid supports at y=2 (cell taps) are kept."""
         path = []
@@ -167,20 +175,54 @@ class Plant:
         w.wtorch((x + 3 * d, 1, z), D, f'desc{z}.t2')
         w.dust((x + 3 * d, 0, z), f'inj:desc{z}')
 
-    def _trunk(self, w, x, z0, z1, d, branch_z=(), maxrun=8):
-        """dust trunk at (x,-5,z) for z0..z1; d=+1 flows south, -1 flows north"""
+    def _trunk(self, w, x, z0, z1, d, branch_z=(), maxrun=13):
+        """dust trunk at (x,-5,z) for z0..z1; d=+1 flows south (fed at z0), -1 flows north
+        (ends at z0).  repeaters placed as late as possible (never next to a branch)."""
         bz = set(branch_z)
         zs = list(range(z0, z1 + 1)) if d > 0 else list(range(z1, z0 - 1, -1))
-        run = 0
+        allowed = [0 < i < len(zs) - 2 and z not in bz and (z + 1) not in bz and (z - 1) not in bz
+                   for i, z in enumerate(zs)]
+        reps = set(); last = 0 if d > 0 else -99
+        i = 0
+        # first repeater soon after the feed (feed strength unknown)
+        if d > 0:
+            for j in range(2, len(zs)):
+                if allowed[j]: reps.add(j); last = j; break
+        else:
+            last = 0
+        while True:
+            # furthest allowed position within maxrun of last
+            cand = [j for j in range(last + 1, min(len(zs), last + maxrun + 1)) if allowed[j]]
+            if last + maxrun >= len(zs) - 1 and d > 0: break
+            if not cand:
+                if last + maxrun >= len(zs): break
+                raise ValueError(f'trunk {x}: no repeater possible after z={zs[last]}')
+            j = cand[-1]; reps.add(j); last = j
+            if last + maxrun >= len(zs) - 1: 
+                if d < 0:
+                    # make sure a repeater sits close to the top (end of a north trunk)
+                    near = [k for k in range(len(zs) - 4, len(zs) - 1) if allowed[k] and k > last]
+                    if near: reps.add(near[0])
+                break
         for i, z in enumerate(zs):
             p = (x, -5, z)
             w.solid((x, -6, z), 'stone')
-            ok = (0 < i < len(zs) - 1 and z not in bz and (z + 1) not in bz and (z - 1) not in bz)
-            if run >= maxrun and ok:
-                w.rep(p, (0, 0, d), 1, f'trunk{x}R'); run = 0
-            else:
-                w.dust(p, f'trunk{x}'); run += 1
-            if run > 14: raise ValueError(f'trunk {x}: no repeater possible near z={z}')
+            if i in reps: w.rep(p, (0, 0, d), 1, f'trunk{x}R')
+            else: w.dust(p, f'trunk{x}')
+
+    def _ctrl_top(self, w, xt, z):
+        """controller lane (y=-1) ends with a repeater at xt-5 -> stairs down to the trunk top"""
+        lab = f'tt{xt}'
+        for i, y in enumerate((-1, -2, -3, -4)):
+            x = xt - 4 + i
+            w.solid((x, y - 1, z), 'stone'); w.dust((x, y, z), lab)
+
+    def _bus_top(self, w, xt, z):
+        """trunk top (xt,-5,z) -> stairs up going west -> controller input lane at xt-5"""
+        lab = f'bt{xt}'
+        for i, y in enumerate((-4, -3, -2, -1)):
+            x = xt - 1 - i
+            w.solid((x, y - 1, z), 'stone'); w.dust((x, y, z), lab)
 
     def _ctrl_branch(self, w, xt, z):
         """trunk (xt,-5,z) -> rep -> stair up to y=-3 -> east -> stair up to y=-1 at x=-3"""

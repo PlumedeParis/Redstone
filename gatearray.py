@@ -1,44 +1,46 @@
 """Gate-array compiler: netlist -> redstone on the lane fabric.
 
 Signals are lanes (y=-1) running along u; gadgets sit at y=1 in columns.
-Gadgets (origin g, local u offsets):
-  GATE  out = OR / NOR of literals.  input literal on row r: tap K(g,r);
-        '+' literal: wall torch (g+1,r) ; '-' literal: repeater (g+1,r).
-        collector dust column u=g+2 ; per output row: rep (g+3,r) ->
-        OR: J(g+4,r) injection   NOR: block (g+4,r) + wall torch (g+5,r) injection
-  DLATCH  data tap K(g,rd) -> DR(g+1,rd) -> X(g+2,rd)  [X = NOT data]
-        enable tap K(g+1,re) + repeater column at u=g+1 locking DR from the side
-        X -> rep (g+3,rd) -> column u=g+4 -> rep (g+5,ro) -> J(g+6) / block+torch(g+6,g+7)
-        stores NOT(data): output OR gives NOT(d), NOR gives d.  en high = transparent.
-  DRUM  a lane made only of repeaters whose delays are chosen so that each tap sees
-        the pulse at a requested time (redstone ticks after injection).
-Columns flow one way: every gadget's output rows are all below (down) or all above
-(up) its input rows.  Row assignment is automatic (interval colouring) unless fixed.
+GATE (origin g):  out = OR / NOR of literals
+   input literal on row r: tap K(g,r);  '+' literal: wall torch (g+1,r);  '-' literal: repeater (g+1,r)
+   column A (u=g+2): collects all inputs into the collector row rc (repeaters point toward rc)
+   rep (g+3,rc) -> column B (u=g+4): distributes from rc to every output row (both directions)
+   per output row: rep (g+5,r) -> OR: J(g+6,r) injection | NOR: block (g+6,r) + wall torch (g+7,r) injection
+DLATCH (origin g): data tap K(g,rd) -> DR (g+1,rd) -> X (g+2,rd)   [X = NOT data]
+   enable tap K(g+1,re); repeater column at u=g+1 from re to the side of DR (lock)
+   X -> rep (g+3,rd) -> column B (u=g+4) -> outputs as above.   transparent while en high.
+   output NOR -> data, OR -> NOT data.
+DRUM: a lane whose repeater delays put the pulse at each tap at a requested time.
+Rows are assigned automatically (interval colouring) unless fixed.
 """
 import math
 from collections import defaultdict
 from sim import *
 import art
 
+MAXRUN = 12
+
 
 class Net:
     def __init__(self, name):
-        self.name = name; self.producer = None; self.taps = []   # (u, gadget)
+        self.name = name; self.producer = None; self.taps = []
         self.row = None; self.wrow = None; self.fixed = None; self.wfixed = None
-        self.out_to = None          # east output port: extend lane to this u
-        self.src_u = None           # input port: lane starts here
-        self.drum = False; self.times = {}   # tap u -> time
-        self.lower = -10**9; self.upper = 10**9
+        self.extra = []            # extra fixed east rows (fan-out copies)
+        self.out_to = None         # east port: extend the east segment to this u
+        self.src_u = None; self.src_dir = +1   # inputs
+        self.drum = False; self.times = {}
+        self.end_rep = False
 
 
 class Gadget:
     def __init__(self, kind, out, ins, nor=False, en=None, label=None):
         self.kind, self.out, self.ins, self.nor, self.en = kind, out, ins, nor, en
         self.g = None; self.label = label or out
-        self.dir = None
 
 
 class GateArray:
+    DRUM_SLACK = 48
+
     def __init__(self, u0=0, label='ga'):
         self.u0 = u0; self.nets = {}; self.gads = []; self.label = label
         self.gap = 1; self.spacers = {}
@@ -48,62 +50,62 @@ class GateArray:
         return self.nets[n]
 
     # ---------------- netlist API ----------------
-    def input(self, name, row, u=None):
-        n = self.net(name); n.fixed = row; n.src_u = self.u0 if u is None else u; n.producer = 'IN'
-    def output(self, name, row=None, to_u=None, wrow=None):
-        n = self.net(name); n.out_to = to_u
+    def input(self, name, row, u=None, d=+1):
+        n = self.net(name); n.fixed = row; n.producer = 'IN'; n.src_dir = d
+        n.src_u = (self.u0 if u is None else u)
+    def output(self, name, row=None, to_u=None, extra=(), end_rep=True):
+        n = self.net(name); n.out_to = to_u; n.end_rep = end_rep
         if row is not None: n.fixed = row
-        if wrow is not None: n.wfixed = wrow
-    def drum(self, name):
-        self.net(name).drum = True
-    def gate(self, out, ins, nor=False, label=None):
-        """ins: list of (net, '+'|'-') or (net, '+', time) for drum taps"""
+        n.extra = list(extra)
+    def drum(self, name): self.net(name).drum = True
+    def gate(self, out, ins, nor=False, label=None, also=()):
+        """also: extra output nets driven by the same gadget (e.g. drum copies)"""
         gd = Gadget('gate', out, ins, nor, label=label); self.gads.append(gd)
-        assert self.net(out).producer is None, f'net {out} has two producers'
-        self.net(out).producer = gd
+        gd.also = list(also)
+        for o in [out] + gd.also:
+            assert self.net(o).producer is None, f'net {o} has two producers'
+            self.net(o).producer = gd
         return out
     def dlatch(self, out, d, en, nor=True, label=None):
-        """d: (net, '+'); en: (net, '+') or drum (net,'+',time). out = d (nor=True) when latched"""
         gd = Gadget('dlatch', out, [d], nor, en=en, label=label); self.gads.append(gd)
         assert self.net(out).producer is None, f'net {out} has two producers'
         self.net(out).producer = gd
         return out
-    def space(self, n):
-        """force n empty columns before the next gadget"""
-        self.spacers[len(self.gads)] = self.spacers.get(len(self.gads), 0) + n
+    def space(self, n): self.spacers[len(self.gads)] = self.spacers.get(len(self.gads), 0) + n
     def rs(self, q, set_, reset, nq=None):
-        """RS latch from two NOR gates.  set_/reset: lists of literals.  returns q"""
         nq = nq or ('n' + q)
+        self.rslist = getattr(self, 'rslist', []) + [q]
         self.gate(nq, list(set_) + [(q, '+')], nor=True, label=nq)
         self.gate(q, list(reset) + [(nq, '+')], nor=True, label=q)
         return q
+    def delay(self, out, src, t):
+        """out = src delayed by t redstone ticks (drum net with one tap)"""
+        d = out + '_dl'
+        self.drum(d)
+        self.gate(d, [(src, '+')])
+        self.gate(out, [(d, '+', t)])
+        return out
 
-    # ---------------- geometry of gadgets ----------------
+    # ---------------- geometry ----------------
     @staticmethod
-    def width(gd):
-        if gd.kind == 'gate': return 6 if gd.nor else 5
-        return 8 if gd.nor else 7
+    def width(gd): return 8 if gd.nor else 7
     @staticmethod
-    def out_u(gd):
-        if gd.kind == 'gate': return gd.g + (5 if gd.nor else 4)
-        return gd.g + (7 if gd.nor else 6)
+    def out_u(gd): return gd.g + (7 if gd.nor else 6)
     def in_taps(self, gd):
-        """[(net, u, pol, time)]"""
         out = []
         if gd.kind == 'gate':
             for lit in gd.ins:
                 out.append((lit[0], gd.g, lit[1], lit[2] if len(lit) > 2 else None))
         else:
-            d = gd.ins[0]
+            d, e = gd.ins[0], gd.en
             out.append((d[0], gd.g, d[1], d[2] if len(d) > 2 else None))
-            e = gd.en
             out.append((e[0], gd.g + 1, e[1], e[2] if len(e) > 2 else None))
         return out
 
     # ---------------- placement ----------------
     def place(self):
         cur = self.u0 + 2
-        last_drum = {}       # drum net -> (u, time)
+        last_drum = {}
         for i, gd in enumerate(self.gads):
             cur += self.spacers.get(i, 0)
             gd.g = cur
@@ -114,20 +116,15 @@ class GateArray:
                 else:
                     if not (isinstance(net.producer, Gadget) and net.producer.g is not None):
                         raise ValueError(f'drum {n} producer must be placed before its taps')
-                    lu, lt = self.out_u(net.producer), 0
+                    lu, lt = self.out_u(net.producer), -self.DRUM_SLACK
                 dt = t - lt
                 if dt <= 0: raise ValueError(f'drum {n}: time {t} not after {lt} at {gd.label}')
                 umin = lu + 1 + math.ceil(dt / 4)
                 gd.g = max(gd.g, umin - off)
             for (n, off, t) in dts:
-                lu, lt = last_drum.get(n, (self.out_u(self.nets[n].producer), 0))
-                u = gd.g + off
-                if u - lu - 1 > t - lt:
-                    raise ValueError(f'drum {n}: tap at {gd.label} too far for dt={t-lt} (cells {u-lu-1})')
-                last_drum[n] = (u, t)
+                last_drum[n] = (gd.g + off, t)
             cur = gd.g + self.width(gd) + 1 + self.gap
         self.u1 = cur + 2
-        # taps
         for gd in self.gads:
             for (n, u, pol, t) in self.in_taps(gd):
                 net = self.net(n)
@@ -137,214 +134,463 @@ class GateArray:
                     net.times[u] = t
         for n, net in self.nets.items():
             if net.producer is None: raise ValueError(f'net {n} has no producer')
+            if net.drum:
+                pu = self.out_u(net.producer)
+                for (u, g, p) in net.taps:
+                    if u not in net.times: raise ValueError(f'drum {n} tapped without time')
+                    if u < pu: raise ValueError(f'drum {n} tapped west of producer')
 
-    # ---------------- segments ----------------
     def segments(self, net):
-        """(east_span or None, west_span or None) with producer injection u"""
-        pu = net.src_u if net.producer == 'IN' else self.out_u(net.producer)
+        if net.producer == 'IN':
+            pu = net.src_u
+            if net.src_dir > 0:
+                return pu, ((pu, max(u for u, g, p in net.taps)) if net.taps else None), None
+            return pu, None, ((min(u for u, g, p in net.taps), pu) if net.taps else None)
+        pu = self.out_u(net.producer)
         east = [u for (u, g, p) in net.taps if u > pu]
         west = [u for (u, g, p) in net.taps if u < pu]
-        e = None; wsp = None
         eend = max(east) if east else None
         if net.out_to is not None: eend = max(eend or pu, net.out_to)
-        if eend is not None: e = (pu, eend)
-        if west: wsp = (min(west), pu)
-        if net.producer == 'IN' and west: raise ValueError(f'input {net.name} tapped west of source')
+        e = (pu, eend) if eend is not None else None
+        wsp = (min(west), pu) if west else None
         return pu, e, wsp
 
     # ---------------- rows ----------------
-    def assign_rows(self, reserved=()):
-        occ = defaultdict(list)      # row -> [(a,b)]
+    def assign_rows(self, reserved=(), lo=None, hi=None, prefer=0):
+        occ = defaultdict(list)
         def free(r, a, b):
             for (x, y) in occ[r]:
                 if not (b + 1 < x or a - 1 > y): return False
             return True
-        def take(r, a, b): occ[r].append((a, b))
-        for r, a, b in reserved: take(r, a, b)
-        # fixed rows first
-        for net in self.nets.values():
-            pu, e, wsp = self.segments(net)
-            net._pu, net._e, net._w = pu, e, wsp
-            if net.fixed is not None and e:
-                if not free(net.fixed, *e): raise ValueError(f'fixed row clash {net.name}')
-                take(net.fixed, *e); net.row = net.fixed
-            if net.wfixed is not None and wsp:
-                if not free(net.wfixed, *wsp): raise ValueError(f'fixed row clash {net.name}')
-                take(net.wfixed, *wsp); net.wrow = net.wfixed
-            if net.fixed is not None and not e and wsp and net.wfixed is None:
-                if not free(net.fixed, *wsp): raise ValueError(f'fixed row clash {net.name}')
-                take(net.fixed, *wsp); net.wrow = net.fixed
-        def rows_of(n, u):
-            net = self.nets[n]
-            return net.row if u > net._pu else net.wrow
-        for gd in self.gads:
-            net = self.nets[gd.out]
-            inrows = []; pending = []
-            for (n, u, pol, t) in self.in_taps(gd):
-                r = rows_of(n, u)
-                (inrows if r is not None else pending).append(r if r is not None else n)
-            # data row for dlatch output column
-            if gd.kind == 'dlatch':
-                rd = rows_of(gd.ins[0][0], gd.g)
-                ref_lo = ref_hi = rd
-                if rd is None: raise ValueError(f'dlatch {gd.label}: data row unknown (feedback)')
-            else:
-                ref_lo = min(inrows) if inrows else None; ref_hi = max(inrows) if inrows else None
-            need = []
-            if net._e and net.row is None: need.append(('e', net._e))
-            if net._w and net.wrow is None: need.append(('w', net._w))
-            fixed_rows = [r for r in (net.row if net._e else None, net.wrow if net._w else None) if r is not None]
-            # direction
-            if pending or (fixed_rows and ref_lo is not None and all(r < ref_lo for r in fixed_rows)):
-                gd.dir = -1
-            else:
-                gd.dir = +1
-            if fixed_rows and ref_lo is not None:
-                if gd.dir > 0 and not all(r > ref_hi for r in fixed_rows):
-                    if all(r < ref_lo for r in fixed_rows): gd.dir = -1
-                    else: raise ValueError(f'{gd.label}: fixed output rows straddle inputs')
-            for kind, (a, b) in need:
-                lo = max(net.lower, (ref_hi if gd.dir > 0 else -10**9))
-                hi = min(net.upper, (ref_lo if gd.dir < 0 else 10**9))
-                if gd.dir > 0:
-                    r = (lo + 2) if lo > -10**8 else 0
-                    r += r % 2
-                    if fixed_rows: r = max(r, max(fixed_rows) + 2) if False else r
-                    while not free(r, a, b) or r <= net.lower: r += 2
-                else:
-                    r = (hi - 2) if hi < 10**8 else 0
-                    r -= r % 2
-                    while not free(r, a, b) or r >= net.upper: r -= 2
-                take(r, a, b)
-                if kind == 'e': net.row = r
+        def take(r, a, b, who):
+            if not free(r, a, b): raise ValueError(f'row clash at {r} for {who}')
+            occ[r].append((a, b))
+        for r, a, b in reserved: take(r, a, b, 'reserved')
+        nets = list(self.nets.values())
+        for net in nets:
+            net._pu, net._e, net._w = self.segments(net)
+        for net in nets:      # fixed rows first
+            if net.fixed is not None:
+                if net._e: take(net.fixed, *net._e, net.name); net.row = net.fixed
+                elif net._w: take(net.fixed, *net._w, net.name); net.wrow = net.fixed
+            for r in net.extra: take(r, net._pu, net.out_to, net.name + '+')
+        def pick(a, b, near):
+            r0 = near - near % 2
+            for k in range(0, 4000):
+                for r in ((r0 + 2 * k, r0 - 2 * k) if k else (r0,)):
+                    if lo is not None and r < lo: continue
+                    if hi is not None and r > hi: continue
+                    if free(r, a, b): return r
+            raise ValueError('no free row')
+        # RS latch pairs first: keep the feedback loop rows together (short loop delay)
+        done = set()
+        for q in getattr(self, 'rslist', []):
+            nq = 'n' + q
+            segs = []
+            for nm in (nq, q):
+                net = self.nets[nm]
+                if net._e and net.row is None: segs.append((net, 'e', net._e))
+                if net._w and net.wrow is None: segs.append((net, 'w', net._w))
+            base = prefer - prefer % 2
+            for k in range(0, 4000):
+                ok = None
+                for r0 in ((base + 2 * k, base - 2 * k) if k else (base,)):
+                    rows = [r0 + 2 * i for i in range(len(segs))]
+                    if all(free(r, a, b) for r, (_, _, (a, b)) in zip(rows, segs)):
+                        ok = rows; break
+                if ok: break
+            for r, (net, kd, (a, b)) in zip(ok, segs):
+                take(r, a, b, net.name)
+                if kd == 'e': net.row = r
                 else: net.wrow = r
-            outr = [r for r in (net.row if net._e else None, net.wrow if net._w else None) if r is not None]
-            for n in pending:
-                other = self.nets[n]
-                other.lower = max(other.lower, max(outr)) if gd.dir < 0 else other.lower
-        # inputs whose rows are still unknown get checked
-        for gd in self.gads:
-            for (n, u, pol, t) in self.in_taps(gd):
-                if rows_of(n, u) is None: raise ValueError(f'unassigned row {n}')
+        # longest segments first for a tidier packing
+        todo = []
+        for net in nets:
+            if net._e and net.row is None: todo.append((net._e[1] - net._e[0], net, 'e'))
+            if net._w and net.wrow is None: todo.append((net._w[1] - net._w[0], net, 'w'))
+        todo.sort(key=lambda x: -x[0])
+        for _, net, k in todo:
+            a, b = net._e if k == 'e' else net._w
+            r = pick(a, b, prefer)
+            take(r, a, b, net.name)
+            if k == 'e': net.row = r
+            else: net.wrow = r
         self.occ = occ
 
+    def rows_of(self, n, u):
+        net = self.nets[n]
+        return net.row if u > net._pu else net.wrow
+
     # ---------------- build ----------------
-    def build(self, w, fr, v_floor=None):
+    def build(self, w, fr):
         L = lambda u, v, y=1: fr.P(u, y, v)
         D = fr.D
-        RT, DN, UPd = (1, 0, 0), (0, 0, 1), (0, 0, -1)
-        events = defaultdict(list)       # row -> [(u, kind)]
-        def rows_of(n, u):
-            net = self.nets[n]
-            return net.row if u > net._pu else net.wrow
+        RT = (1, 0, 0)
+        events = defaultdict(list)
         def tap(u, v, lab):
-            events[v].append((u, 'tap', lab))
+            events[v].append((u, 'tap'))
             w.torch(L(u, v, 0), 'tap:' + lab); w.solid(L(u, v), 'lime_concrete', lab)
         def inj_block(u, v, lab):
-            events[v].append((u, 'inj', lab))
+            events[v].append((u, 'inj'))
             w.dust(L(u, v, 0), 'inj:' + lab); w.solid(L(u, v), 'white_concrete', lab)
         def inj_torch(u, v, lab):
-            events[v].append((u, 'inj', lab))
+            events[v].append((u, 'inj'))
             w.dust(L(u, v, 0), 'inj:' + lab); w.wtorch(L(u, v), D(RT), lab)
-        def column(u, rows_in, rows_out, d, lab, start=None):
-            """dust column at u from the input side to the outputs, repeaters toward d"""
-            allr = list(rows_in) + list(rows_out)
-            if d > 0: top, bot = min(allr), max(rows_out)
-            else: top, bot = max(allr), min(rows_out)
-            io = set(allr)
-            v = top; run = 0
-            vs = list(range(top, bot + d, d))
-            for i, v in enumerate(vs):
-                if v not in io and run >= 12 and i + 1 < len(vs):
-                    w.rep(L(u, v), D((0, 0, d)), 1, lab + '.cR'); run = 0
+        def collect(u, ins, rc, lab):
+            """column A: inputs -> rc"""
+            top, bot = min(ins + [rc]), max(ins + [rc])
+            io = set(ins) | {rc}
+            run = 0
+            for v in range(top, rc):                  # above rc, flows +v
+                if v not in io and run >= MAXRUN: w.rep(L(u, v), D((0, 0, 1)), 1, lab + '.aR'); run = 0
+                else: w.dust(L(u, v), lab + '.A'); run += 1
+            w.dust(L(u, rc), lab + '.A')
+            run = 0
+            for v in range(bot, rc, -1):              # below rc, flows -v
+                if v not in io and run >= MAXRUN: w.rep(L(u, v), D((0, 0, -1)), 1, lab + '.aR'); run = 0
+                else: w.dust(L(u, v), lab + '.A'); run += 1
+        def distribute(u, rc, outs, lab):
+            """column B: rc -> outputs (both directions)"""
+            top, bot = min(outs + [rc]), max(outs + [rc])
+            w.dust(L(u, rc), lab + '.B')
+            io = set(outs)
+            run = 0
+            for v in range(rc - 1, top - 1, -1):
+                nxt_io = (v - 1) in io
+                if v not in io and run >= MAXRUN: w.rep(L(u, v), D((0, 0, -1)), 1, lab + '.bR'); run = 0
+                else: w.dust(L(u, v), lab + '.B'); run += 1
+            run = 0
+            for v in range(rc + 1, bot + 1):
+                if v not in io and run >= MAXRUN: w.rep(L(u, v), D((0, 0, 1)), 1, lab + '.bR'); run = 0
+                else: w.dust(L(u, v), lab + '.B'); run += 1
+        def outputs(g, gd, net, lab, base):
+            outr = []
+            for o in [gd.out] + getattr(gd, 'also', []):
+                nn = self.nets[o]
+                if nn._e: outr.append(nn.row)
+                if nn._w: outr.append(nn.wrow)
+                outr += nn.extra
+            outr = sorted(set(outr))
+            for r in outr:
+                w.rep(L(base + 1, r), D(RT), 1, f'{lab}.o')
+                if gd.nor:
+                    w.solid(L(base + 2, r), 'white_concrete', f'{lab}.Q'); inj_torch(base + 3, r, f'{lab}.out')
                 else:
-                    w.dust(L(u, v), lab + '.col'); run += 1
+                    inj_block(base + 2, r, f'{lab}.out')
+            return outr
         for gd in self.gads:
             g = gd.g; lab = f'{self.label}.{gd.label}'
             net = self.nets[gd.out]
-            outr = [r for r in ((net.row if net._e else None), (net.wrow if net._w else None)) if r is not None]
+            outr = []
+            for o in [gd.out] + getattr(gd, 'also', []):
+                nn = self.nets[o]
+                outr += [r for r in ([nn.row] if nn._e else []) + ([nn.wrow] if nn._w else []) + nn.extra]
+            outr = sorted(set(outr))
+            if not outr: raise ValueError(f'gadget {gd.label} output unused')
             if gd.kind == 'gate':
                 inr = []
                 for (n, u, pol, t) in self.in_taps(gd):
-                    r = rows_of(n, u); inr.append(r)
+                    r = self.rows_of(n, u); inr.append(r)
                     tap(g, r, f'{lab}.K.{n}')
                     if pol == '+': w.wtorch(L(g + 1, r), D(RT), f'{lab}.T.{n}')
                     else: w.rep(L(g + 1, r), D(RT), 1, f'{lab}.R.{n}')
-                column(g + 2, inr, outr, gd.dir, lab)
-                for r in outr:
-                    w.rep(L(g + 3, r), D(RT), 1, f'{lab}.o')
-                    if gd.nor:
-                        w.solid(L(g + 4, r), 'white_concrete', f'{lab}.Q'); inj_torch(g + 5, r, f'{lab}.out')
-                    else:
-                        inj_block(g + 4, r, f'{lab}.out')
+                mid = sorted(outr)[len(outr) // 2]
+                rc = min(inr, key=lambda r: abs(r - mid))
+                collect(g + 2, inr, rc, lab)
+                w.rep(L(g + 3, rc), D(RT), 1, f'{lab}.c')
+                distribute(g + 4, rc, outr, lab)
+                outputs(g, gd, net, lab, g + 4)
             else:
-                dn = gd.ins[0][0]; rd = rows_of(dn, g)
-                en = gd.en[0]; re_ = rows_of(en, g + 1)
+                dn = gd.ins[0][0]; rd = self.rows_of(dn, g)
+                en = gd.en[0]; re_ = self.rows_of(en, g + 1)
                 assert gd.ins[0][1] == '+' and gd.en[1] == '+'
                 tap(g, rd, f'{lab}.Kd')
                 w.rep(L(g + 1, rd), D(RT), 1, f'{lab}.DR')
                 w.solid(L(g + 2, rd), 'white_concrete', f'{lab}.X')
                 tap(g + 1, re_, f'{lab}.Ke')
                 s = 1 if rd > re_ else -1
-                for v in range(re_ + s, rd, s):
-                    w.rep(L(g + 1, v), D((0, 0, s)), 1, f'{lab}.LR')
-                w.rep(L(g + 3, rd), D(RT), 1, f'{lab}.xo')
-                if any((r - rd) * gd.dir <= 0 for r in outr):
-                    gd.dir = 1 if all(r > rd for r in outr) else -1
-                    if not (all(r > rd for r in outr) or all(r < rd for r in outr)):
-                        raise ValueError(f'{gd.label}: outputs straddle data row')
-                column(g + 4, [rd], outr, gd.dir, lab)
-                for r in outr:
-                    w.rep(L(g + 5, r), D(RT), 1, f'{lab}.o')
-                    if gd.nor:
-                        w.solid(L(g + 6, r), 'white_concrete', f'{lab}.Q'); inj_torch(g + 7, r, f'{lab}.out')
+                vs = list(range(re_ + s, rd, s))          # last one is adjacent to DR
+                run = 0
+                for i, v in enumerate(vs):
+                    last = i == len(vs) - 1
+                    if last or (run >= MAXRUN and i > 0):
+                        w.rep(L(g + 1, v), D((0, 0, s)), 1, f'{lab}.LR'); run = 0
                     else:
-                        inj_block(g + 6, r, f'{lab}.out')
-        # ---- lanes ----
-        self.lanes_built = {}
-        for n, net in self.nets.items():
-            for span, row, dirn in ((net._e, net.row, +1), (net._w, net.wrow, -1)):
-                if span is None: continue
-                a, b = span
-                evs = [(u, k) for (u, k, lb) in events[row] if a <= u <= b]
+                        w.dust(L(g + 1, v), f'{lab}.LK'); run += 1
+                w.rep(L(g + 3, rd), D(RT), 1, f'{lab}.xo')
+                distribute(g + 4, rd, outr, lab)
+                outputs(g, gd, net, lab, g + 4)
+        # ---- lanes (drums last, compensated for their start-signal wire delay) ----
+        self._placed = {}
+        order = [n for n, net in self.nets.items() if not net.drum] + [n for n, net in self.nets.items() if net.drum]
+        comp_done = False
+        for n in order:
+            net = self.nets[n]
+            if net.drum and not comp_done:
+                self._compensate(); comp_done = True
+            spans = []
+            if net._e: spans.append((net._e, net.row, +1))
+            if net._w: spans.append((net._w, net.wrow, -1))
+            for r in net.extra: spans.append(((net._pu, net.out_to), r, +1))
+            done_p = set()
+            for (a, b), row, dirn in spans:
+                evs = [(u, k) for (u, k) in events[row] if a <= u <= b]
+                skip = {net._pu} if (row, net._pu) in done_p else set()
+                done_p.add((row, net._pu))
                 if net.drum and dirn > 0:
                     self._build_drum(w, fr, net, row, a, b, evs)
-                else:
-                    art.build_lane(w, fr, row, evs, dirn, a, b, segments=[(a, b)], label=f'{self.label}:{n}')
-                self.lanes_built[(n, dirn)] = (row, a, b)
+                    continue
+                if net.producer == 'IN':
+                    # input lanes: source dust at the port, no injection event
+                    pass
+                placed = art.build_lane(w, fr, row, evs, dirn, a, b, segments=[(a, b)], label=f'{self.label}:{n}',
+                                        skip=skip)
+                self._placed[(n, dirn)] = (placed, a, b)
+                end = b if dirn > 0 else a
+                if net.producer == 'IN':
+                    src = a if dirn > 0 else b
+                    w.force(fr.P(src, -1, row), Block('rep', out=fr.D((dirn, 0, 0)), delay=1, label=f'{self.label}:{n}inR'))
+                if net.out_to is not None and dirn > 0 and net.end_rep and placed.get(end) == 'D':
+                    p = fr.P(end, -1, row)
+                    w.force(p, Block('rep', out=fr.D(RT), delay=1, label=f'{self.label}:{n}endR'))
         # ---- floor ----
         holes = set()
         for v, evs in events.items():
-            for (u, k, lb) in evs:
+            for (u, k) in evs:
                 p = L(u, v, 0); holes.add((p[0], p[2]))
-        rows = [r for net in self.nets.values() for r in (net.row, net.wrow) if r is not None]
+        rows = [r for net in self.nets.values() for r in [net.row, net.wrow] + net.extra if r is not None]
         self.vmin, self.vmax = min(rows) - 2, max(rows) + 2
         art.floor(w, fr, self.u0, self.u1, self.vmin, self.vmax, holes)
-        self.holes = holes
+
+    def lane_delay(self, n, u):
+        """redstone ticks from net n's injection to its tap at u (repeaters on the way,
+        including the tap's feeding repeater)"""
+        net = self.nets[n]
+        dirn = +1 if u > net._pu else -1
+        placed, a, b = self._placed[(n, dirn)]
+        rng = range(net._pu + 1, u) if dirn > 0 else range(u + 1, net._pu)
+        return sum(1 for x in rng if placed.get(x) == 'R')
+
+    def _compensate(self):
+        """per drum group: (1) equalise start offsets of copies fed by different wires,
+        (2) shift the whole group later so every first tap is physically reachable
+        (one repeater per <= MAXRUN+1 cells, >= 1 rt each)."""
+        groups = {}
+        for n, net in self.nets.items():
+            if net.drum and getattr(net, 'group', None):
+                gd = net.producer
+                src = gd.ins[0][0]
+                groups.setdefault(net.group, []).append((n, self.lane_delay(src, gd.g)))
+        self.comp = {}
+        for grp, lst in groups.items():
+            C = max(o for _, o in lst)
+            need = 0
+            for n, o in lst:
+                net = self.nets[n]
+                if not net.times: continue
+                u1, t1 = min(net.times.items())
+                cells = abs(u1 - net._pu) - 1
+                req = math.ceil((cells + 1) / (MAXRUN + 1)) + 1 + 1     # repeaters needed (+first)
+                need = max(need, req - (t1 + C - o))
+            shift_all = max(0, need)
+            for n, o in lst:
+                net = self.nets[n]
+                shift = C - o + shift_all
+                net.times = {u: t + shift for u, t in net.times.items()}
+                self.comp[n] = (o, shift)
+            self.group_shift = getattr(self, 'group_shift', {}); self.group_shift[grp] = shift_all + C
 
     def _build_drum(self, w, fr, net, row, a, b, evs):
-        """all-repeater lane with delays meeting net.times (relative to injection at a)"""
+        """repeaters only where delay is needed, dust elsewhere (runs <= MAXRUN)"""
         evu = {u for u, k in evs}
         d = fr.D((1, 0, 0))
         targets = sorted(net.times.items())
-        t_at = {a: 0}
+        kind = {}
         prev_u, prev_t = a, 0
-        delays = {}
         for (u, t) in targets:
             cells = [x for x in range(prev_u + 1, u) if x not in evu]
-            n = len(cells); dt = t - prev_t
-            if not (n <= dt <= 4 * n):
-                raise ValueError(f'drum {net.name}: cannot make dt={dt} with {n} repeaters before u={u}')
-            base, extra = divmod(dt, n)
-            for i, x in enumerate(cells):
-                delays[x] = base + (1 if i < extra else 0)
+            dt = t - prev_t
+            n = len(cells)
+            first = prev_u == a           # after the producer injection: first cell must repeat
+            if first: kgap = math.ceil((n - 1) / (MAXRUN + 1)) + 1 if n > 1 else 1
+            else: kgap = math.ceil(n / (MAXRUN + 1))
+            k = max(math.ceil(dt / 4), kgap, 2 if (first and n > 1) else 1)
+            if k > n or k > dt: raise ValueError(f'drum {net.name}: dt={dt} cells={n} before u={u}')
+            if k == 1: pos = [cells[-1]]
+            elif first:
+                pos = sorted(set(cells[round(i * (n - 1) / (k - 1))] for i in range(k)))
+            else:
+                pos = sorted(set(cells[n - 1 - int(j * n / k)] for j in range(k)))
+            if not first and k > 1 and len(pos) == k and kgap < k:
+                # not first: the first cell need not be a repeater; shift the set toward the tap
+                pass
+            k = len(pos)
+            if k > dt: raise ValueError(f'drum {net.name}: dt={dt} too short for {k} repeaters')
+            base, extra = divmod(dt, k)
+            if base > 4 or (base == 4 and extra): raise ValueError(f'drum {net.name}: dt={dt} needs more cells')
+            for i, x in enumerate(pos): kind[x] = base + (1 if i < extra else 0)
             prev_u, prev_t = u, t
         for x in range(a, b + 1):
             p = fr.P(x, -1, row)
             if x in evu: w.solid(p, 'lime_concrete', f'{self.label}:{net.name}P')
-            else: w.rep(p, d, max(1, min(4, delays.get(x, 1))), f'{self.label}:{net.name}R')
+            elif x in kind: w.rep(p, d, kind[x], f'{self.label}:{net.name}R')
+            else: w.dust(p, f'{self.label}:{net.name}')
             w.solid(fr.P(x, -2, row), 'stone')
 
-    def compile(self, w, fr, reserved=()):
-        self.place(); self.assign_rows(reserved); self.build(w, fr)
+    def init_points(self, w, fr):
+        """positions next to each RS latch's Q-gate collector column; a redstone block there
+        during settling forces Q=0 (used only to reach a defined, stable initial state)"""
+        pts = []
+        for q in getattr(self, 'rslist', []):
+            gd = self.nets[q].producer
+            col = [p for p, b in w.b.items() if b.label == f'{self.label}.{q}.A' and b.kind == 'dust']
+            ok = None
+            for p in col:
+                cand = (p[0] - 1, p[1], p[2])          # local u = g+1 (identity frame)
+                if cand not in w.b:
+                    ok = cand; break
+            if ok is None: raise ValueError(f'no init point for {q}')
+            pts.append(ok)
+        return pts
+
+    def compile(self, w, fr, reserved=(), **kw):
+        self.place(); self.assign_rows(reserved, **kw); self.build(w, fr)
         return self
+
+
+class GateArray2D(GateArray):
+    """2-D placement.  Every net gets one row of its own (lanes run both ways from the
+    producer), so rows do not depend on placement; gadgets are rectangles (their u range x
+    the span of their rows) packed greedily, sharing columns when their rows do not overlap."""
+
+    def __init__(self, u0=0, label='ga', row0=0, rowdir=+1):
+        super().__init__(u0, label)
+        self.row0, self.rowdir = row0, rowdir
+
+    def input(self, name, row, u=None, d=+1):
+        super().input(name, row, u, d)
+        if row is None: self.nets[name].fixed = None
+
+    # ---- rows first ----
+    def assign_rows_2d(self):
+        idx = {gd: i for i, gd in enumerate(self.gads)}
+        users = defaultdict(list)
+        for gd in self.gads:
+            for o in [gd.out] + getattr(gd, 'also', []): users[o].append(idx[gd])
+            for (n, u, pol, t) in self.in_taps_static(gd): users[n].append(idx[gd])
+        fixed = set()
+        for net in self.nets.values():
+            if net.fixed is not None: fixed.add(net.fixed)
+            fixed |= set(net.extra)
+        todo = [n for n, net in self.nets.items() if net.fixed is None]
+        todo.sort(key=lambda n: sum(users[n]) / max(1, len(users[n])))
+        # RS latch pairs: Q right after nQ (short feedback loop)
+        rsq = set(getattr(self, 'rslist', []))
+        todo = [n for n in todo if n not in rsq]
+        out = []
+        for n in todo:
+            out.append(n)
+            if n.startswith('n') and n[1:] in rsq and self.nets[n[1:]].fixed is None: out.append(n[1:])
+        todo = out
+        r = self.row0
+        for n in todo:
+            while r in fixed or (r + 1) in fixed or (r - 1) in fixed: r += 2 * self.rowdir
+            self.nets[n].row = r; self.nets[n].wrow = r
+            r += 2 * self.rowdir
+        for net in self.nets.values():
+            if net.fixed is not None:
+                net.row = net.fixed; net.wrow = net.fixed
+
+    def in_taps_static(self, gd):
+        out = []
+        if gd.kind == 'gate':
+            for lit in gd.ins: out.append((lit[0], 0, lit[1], lit[2] if len(lit) > 2 else None))
+        else:
+            d, e = gd.ins[0], gd.en
+            out.append((d[0], 0, d[1], d[2] if len(d) > 2 else None))
+            out.append((e[0], 1, e[1], e[2] if len(e) > 2 else None))
+        return out
+
+    def vspan(self, gd):
+        rows = []
+        for (n, off, pol, t) in self.in_taps_static(gd): rows.append(self.nets[n].row)
+        for o in [gd.out] + getattr(gd, 'also', []):
+            rows.append(self.nets[o].row); rows += self.nets[o].extra
+        return min(rows) - 1, max(rows) + 1
+
+    # ---- 2-D placement ----
+    def place(self):
+        self.assign_rows_2d()
+        rects = []            # (u0, u1, v0, v1)
+        last_drum = {}
+        def fits(ua, ub, va, vb):
+            for (a, b, c, d) in rects:
+                if ua <= b and ub >= a and va <= d and vb >= c: return False
+            return True
+        rsq = set(getattr(self, 'rslist', []))
+        def umin_of(gd):
+            umin = self.u0 + 2
+            for (n, off, pol, t) in self.in_taps_static(gd):
+                net = self.nets[n]
+                if t is None: continue
+                if n in last_drum: lu, lt = last_drum[n]
+                else:
+                    if not (isinstance(net.producer, Gadget) and net.producer.g is not None):
+                        raise ValueError(f'drum {n} producer must be placed before its taps')
+                    lu, lt = self.out_u(net.producer), -self.DRUM_SLACK
+                umin = max(umin, lu + 1 + math.ceil((t - lt) / 4) - off)
+            return umin
+        def commit(gd, u):
+            gd.g = u
+            va, vb = self.vspan(gd)
+            rects.append((u, u + self.width(gd), va, vb))
+            for (n, off, pol, t) in self.in_taps_static(gd):
+                if t is not None: last_drum[n] = (u + off, t)
+        gads = self.gads
+        i = 0
+        while i < len(gads):
+            gd = gads[i]
+            pair = (gd.out.startswith('n') and gd.out[1:] in rsq and i + 1 < len(gads) and gads[i + 1].out == gd.out[1:])
+            if pair:
+                g2 = gads[i + 1]
+                w1, w2 = self.width(gd), self.width(g2)
+                va1, vb1 = self.vspan(gd); va2, vb2 = self.vspan(g2)
+                u = max(umin_of(gd), umin_of(g2) - w1 - 2)
+                while not (fits(u - 1, u + w1 + 1, va1, vb1) and fits(u + w1 + 1, u + w1 + w2 + 3, va2, vb2)): u += 1
+                commit(gd, u); commit(g2, u + w1 + 2)
+                i += 2; continue
+            w = self.width(gd)
+            va, vb = self.vspan(gd)
+            u = umin_of(gd)
+            while not fits(u - 1, u + w + 1, va, vb): u += 1
+            commit(gd, u)
+            i += 1
+        self.u1 = max(b for (a, b, c, d) in rects) + 3
+        for gd in self.gads:
+            for (n, u, pol, t) in self.in_taps(gd):
+                net = self.net(n)
+                net.taps.append((u, gd, pol))
+                if t is not None: net.times[u] = t
+        for n, net in self.nets.items():
+            if net.producer is None: raise ValueError(f'net {n} has no producer')
+            net._pu, net._e, net._w = self.segments(net)
+            if net.drum and net._w: raise ValueError(f'drum {n} tapped west of producer')
+
+    def assign_rows(self, *a, **k):
+        pass                    # rows were assigned before placement
+
+    def drum_violations(self):
+        """(group, time) of drum taps that cannot be realised after their predecessor"""
+        bad = set()
+        for n, net in self.nets.items():
+            if not net.drum or not getattr(net, 'group', None): continue
+            taps = sorted(net.times.items(), key=lambda x: x[1])
+            prev_u = None
+            for (u, t) in taps:
+                if prev_u is not None:
+                    cells = u - prev_u - 1
+                    dt = t - prev_t
+                    if u <= prev_u or math.ceil(cells / (MAXRUN + 1)) > dt or dt > 4 * max(cells, 1):
+                        bad.add((net.group, t))
+                prev_u, prev_t = u, t
+        return bad

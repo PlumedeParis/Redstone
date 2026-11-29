@@ -68,7 +68,11 @@ for m in range(MOVES):
     opts = [d for d in 'NSEW' if d != pd.OPP[cur]]
     safe = [d for d in opts if 0 <= hx + pd.DIRS[d][0] < N and 0 <= hy + pd.DIRS[d][1] < N
             and (hx + pd.DIRS[d][0], hy + pd.DIRS[d][1]) not in list(ref.body)[:-1]]
-    d = rng.choice(safe) if safe and rng.random() < 0.95 else rng.choice(opts)
+    if safe and ref.food and rng.random() < 0.8:
+        fx, fy = ref.food
+        d = min(safe, key=lambda d: abs(hx + pd.DIRS[d][0] - fx) + abs(hy + pd.DIRS[d][1] - fy) + rng.random() * 0.5)
+    else:
+        d = rng.choice(safe) if safe and rng.random() < 0.97 else rng.choice(opts)
     cur = d
     eat, coll, wall = dr.tick(d, L)
     res = ref.move(d)

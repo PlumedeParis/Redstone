@@ -122,7 +122,7 @@ def floor(w, frame, u0, u1, v0, v1, holes, y=0, mat='smooth_stone'):
             if p not in w.b: w.solid(p, mat)
 
 
-def build_lane(w, frame, v, events, direction, u0, u1, maxrun=14, segments=None, label='lane'):
+def build_lane(w, frame, v, events, direction, u0, u1, maxrun=14, segments=None, label='lane', skip=()):
     """lane at local row v (y=-1) from u0..u1.
     events: list of (u, kind) with kind 'tap' or 'inj'.
     direction: +1 (flows +u) or -1.
@@ -138,8 +138,8 @@ def build_lane(w, frame, v, events, direction, u0, u1, maxrun=14, segments=None,
         rx = u - step       # feeding repeater (upstream)
         if k == 'tap' or k == 'inj':
             if kind.get(rx) == 'P': raise ValueError(f'lane v={v}: adjacent events at {u}')
-            kind[rx] = 'R'
-        if k == 'inj':
+            if kind.get(rx) != 'P': kind[rx] = 'R'
+        if k in ('inj', 'src'):
             dx = u + step   # reading repeater (downstream)
             if kind.get(dx) == 'P': raise ValueError(f'lane v={v}: adjacent events at {u}')
             kind[dx] = 'R'
@@ -158,6 +158,7 @@ def build_lane(w, frame, v, events, direction, u0, u1, maxrun=14, segments=None,
             placed[u] = 'D'
     d = frame.D((step, 0, 0))
     for u, k in placed.items():
+        if u in skip: continue
         p = frame.P(u, -1, v)
         if k == 'P': w.solid(p, 'lime_concrete', label + 'P')
         elif k == 'R': w.rep(p, d, 1, label + 'R')

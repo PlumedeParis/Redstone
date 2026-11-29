@@ -18,7 +18,7 @@ class Driver:
             self.inp = {}
             for key, (z, x) in plant.lanes.items():
                 if key[0] == 'TRUNK':
-                    p = (x, -5, z - 1); w.solid((x, -6, z - 1), 'stone')
+                    p = (x, -1, z); w.solid((x, -2, z), 'stone')
                 else:
                     p = (x - 1, -1, z); w.solid((x - 1, -2, z), 'stone')
                 w.solid(p, 'white_concrete', f'in:{key}'); self.inp[key] = p
@@ -27,7 +27,7 @@ class Driver:
                 if name.startswith('ANY'):
                     p = (x - 1, -1, z); w.solid((x - 1, -2, z), 'stone'); w.lamp(p, 'out:' + name)
                 else:
-                    p = (x, -5, z - 1); w.solid((x, -6, z - 1), 'stone'); w.lamp(p, 'out:' + name)
+                    p = (x, -1, z); w.solid((x, -2, z), 'stone'); w.lamp(p, 'out:' + name)
                 self.out[name] = p
             w.finalize(); w.settle_initial()
         self.w, self.plant = w, plant
@@ -63,7 +63,7 @@ class Driver:
         for k in keys: self.lane(k, False)
         self.run(after)
 
-    def write(self, O, D0, D1, settle=40):
+    def write(self, O, D0, D1, settle=60):
         """data lanes are inverted"""
         self.sig('dO', not O); self.sig('dD0', not D0); self.sig('dD1', not D1)
         self.run(8)
