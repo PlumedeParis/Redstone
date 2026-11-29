@@ -12,12 +12,8 @@ TRACE = 'trace' in sys.argv
 rng = random.Random(SEED)
 t0 = time.time()
 w, plant, ga, T = machine_full.build(N)
-# button inputs: solid blocks at the west end of the input lanes
-IN = {}
-for b in machine_full.BUTTONS:
-    z = machine_full.EXT_ROWS[b]
-    p = (machine_full.EXT_X + 1, -1, z); w.solid(p, 'white_concrete', 'btn:' + b); w.solid((p[0], -2, z), 'stone')
-    IN[b] = p
+# buttons on the player platform
+IN = {b: w.platform.button_pos(b) for b in machine_full.BUTTONS}
 w.finalize(); machine_full.settle(w, ga)
 print('built', len(w.b), 'blocks', round(time.time() - t0, 1), 's; controller width', ga.u1 - ga.u0)
 pos = {}
@@ -40,8 +36,7 @@ def hook(wd):
             last[k] = v; events.append((wd.time // 2, k, v))
 
 def press(b, rt=10):
-    w.swap(IN[b], Block('rblock')); w.run(2 * rt, hook=hook if TRACE else None)
-    w.swap(IN[b], Block('solid', 'white_concrete'))
+    w.press(IN[b]); w.run(2 * rt, hook=hook if TRACE else None)
 
 def run_until(cond, maxrt, step=4):
     for i in range(0, maxrt, step):

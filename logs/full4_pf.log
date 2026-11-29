@@ -1,0 +1,34 @@
+drum copies {'TK1': 7, 'TK2': 6, 'SD': 6, 'RD': 8}
+built 871792 blocks 32.8 s; controller width 784
+move 1 E -> ok score 0 wall 6.4s tick 1445rt
+move 2 S -> ok score 0 wall 5.0s tick 2251rt
+move 3 W -> eat score 1 wall 4.0s tick 1419rt
+move 4 W -> ok score 1 wall 4.5s tick 2591rt
+move 5 W -> ok score 1 wall 3.3s tick 1429rt
+move 6 N -> ok score 1 wall 3.9s tick 1419rt
+move 7 E -> ok score 1 wall 4.4s tick 1419rt
+move 8 N -> eat score 2 wall 3.7s tick 1419rt
+move 9 E -> eat score 3 wall 4.6s tick 1746rt
+move 10 E -> ok score 3 wall 3.8s tick 1756rt
+move 11 S -> eat score 4 wall 3.3s tick 1419rt
+move 12 W -> ok score 4 wall 4.6s tick 1746rt
+move 13 S -> ok score 4 wall 3.9s tick 1419rt
+move 14 S -> ok score 4 wall 3.9s tick 1429rt
+move 15 W -> eat score 5 wall 4.3s tick 1419rt
+move 16 W -> ok score 5 wall 4.2s tick 1756rt
+move 17 N -> ok score 5 wall 3.6s tick 1419rt
+move 18 E -> eat score 6 wall 4.4s tick 1419rt
+move 19 N -> ok score 6 wall 4.3s tick 1746rt
+move 20 N -> ok score 6 wall 3.9s tick 1429rt
+move 21 W -> eat score 7 wall 4.1s tick 1419rt
+move 22 S -> ok score 7 wall 4.4s tick 1746rt
+move 23 S -> dead score 7 wall 3.7s tick 1429rt
+game over, restarting
+move 24 E -> ok score 0 wall 33.2s tick 1445rt
+move 25 S -> ok score 0 wall 9.8s tick 2251rt
+move 26 W -> eat score 1 wall 7.0s tick 1419rt
+move 27 N -> ok score 1 wall 10.3s tick 2581rt
+move 28 N -> ok score 1 wall 7.7s tick 1977rt
+move 29 W -> eat score 2 wall 7.8s tick 1419rt
+move 30 S -> ok score 2 wall 8.1s tick 1746rt
+errors 0 games 1 burnouts []

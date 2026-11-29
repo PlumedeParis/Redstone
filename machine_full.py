@@ -1,7 +1,7 @@
 """Full machine = plant (board, units, wiring, trunks) + controller gate array."""
 import sys, time
 from sim import *
-import art, machine, gatearray, controller, score
+import art, machine, gatearray, controller, score, platform_ctl
 
 GA_EAST = -56           # controller must end west of the trunk stairs
 
@@ -21,7 +21,7 @@ for r in ('SX', 'SY'):
 
 EXT_ROWS = {'INC': 250, 'RSTP': 252, 'WIN': 254, 'BN': 256, 'BS': 258, 'BE': 260, 'BW': 262, 'BR': 264}
 BUTTONS = ('BN', 'BS', 'BE', 'BW', 'BR')
-EXT_X = -55                 # controller-side end of the external lanes
+WIN_SRC = 80                # controller input stair for WIN (score lane ends at WIN_SRC+1)
 STATUS = ()
 
 
@@ -36,7 +36,8 @@ def ports_for(plant, u0, sc=None):
             outs[net] = [z, to_u, []]
     for net in outs.values(): assert len(set([net[0]] + net[2])) == 1 + len(net[2])
     ins = {}
-    for n in BUTTONS + ('WIN',): ins[n] = (EXT_ROWS[n], EXT_X, -1)
+    for n, (row, src) in platform_ctl.Platform().ports().items(): ins[n] = (row, src, -1)
+    ins['WIN'] = (EXT_ROWS['WIN'], WIN_SRC, -1)
     for n in ('bO', 'bD0', 'bD1'):
         z, x = plant.outs[n]; ins[n] = (z, x, -1)        # trunk top x
     for n in ('ANYX', 'ANYY'):
@@ -95,8 +96,10 @@ def build(N, Lr=150, display=False, with_score=True):
     plant.build(w)
     if sc is not None:
         sc.build(w, {'INC': EXT_ROWS['INC'], 'RSTP': EXT_ROWS['RSTP'], 'WIN': EXT_ROWS['WIN'],
-                     'WIN_TO': EXT_X + 1})
+                     'WIN_TO': WIN_SRC + 1})
         ga.cont = panel_cont(sc)
+    pf = platform_ctl.Platform().build(w)
+    w.platform = pf
     ga.build(w, art.Frame(oy=GA.OY))
     bad = ga.check_interface(w)
     if bad:
