@@ -1,0 +1,19 @@
+drum copies {'TK1': 7, 'TK2': 6, 'SD': 6, 'RD': 8}
+built 852222 blocks 29.4 s; controller width 784
+move 1 E -> ok score 0 wall 6.2s tick 1478rt
+move 2 N -> ok score 0 wall 4.4s tick 2224rt
+move 3 W -> ok score 0 wall 3.6s tick 1412rt
+move 4 S -> ok score 0 wall 3.2s tick 1412rt
+move 5 S -> eat score 1 wall 3.4s tick 1422rt
+MISMATCH at move 5
+..##
+..#.
+..#.
+....
+expected
+..##
+..#.
+..#*
+....
+[((3, 2), (0, 0, 0), (0, 1, 0))]
+errors 1 games 0 burnouts []

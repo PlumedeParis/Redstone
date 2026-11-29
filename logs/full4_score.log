@@ -1,0 +1,40 @@
+drum copies {'TK1': 7, 'TK2': 6, 'SD': 6, 'RD': 8}
+built 886224 blocks 45.5 s; controller width 1182
+PORT TIMING:
+  HX.sel changes [4220] near STB 4166-4200
+  HY.sel changes [4227] near STB 4166-4200
+  SX.sel changes [4222] near STB 4166-4200
+  SY.sel changes [4229] near STB 4166-4200
+move 1 E -> ok score 0 wall 6.3s tick 1340rt
+PORT TIMING:
+  data dO changes [5238] near STB 5199-5233 (previous change [5131])
+move 2 N -> ok score 0 wall 6.2s tick 1878rt
+PORT TIMING:
+  data dO changes [7277] near STB 7238-7272 (previous change [7170])
+move 3 W -> ok score 0 wall 4.7s tick 1191rt
+PORT TIMING:
+  data dO changes [8629] near STB 8590-8624 (previous change [8522])
+move 4 S -> ok score 0 wall 4.5s tick 1191rt
+PORT TIMING:
+  data dO changes [9981] near STB 9942-9976 (previous change [9874])
+move 5 S -> eat score 1 wall 4.9s tick 1201rt
+PORT TIMING:
+  data dO changes [11333] near STB 11294-11328 (previous change [11226])
+move 6 W -> ok score 1 wall 6.6s tick 1916rt
+PORT TIMING:
+  data dO changes [13410] near STB 13371-13405 (previous change [13303])
+move 7 S -> ok score 1 wall 5.0s tick 1191rt
+PORT TIMING:
+  data dO changes [14762] near STB 14723-14757 (previous change [14655])
+move 8 E -> ok score 1 wall 5.4s tick 1191rt
+PORT TIMING:
+  data dO changes [16114] near STB 16075-16109 (previous change [16007])
+move 9 N -> ok score 1 wall 4.4s tick 1191rt
+move 10 E -> eat score 2 wall 4.7s tick 1620rt
+PORT TIMING:
+  data dO changes [19247] near STB 19208-19242 (previous change [19140])
+move 11 S -> ok score 2 wall 4.6s tick 1393rt
+PORT TIMING:
+  data dO changes [20801] near STB 20762-20796 (previous change [20694])
+move 12 S -> dead score 2 wall 4.6s tick 1201rt
+errors 0 games 0 burnouts []

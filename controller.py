@@ -17,34 +17,36 @@ import gatearray
 DRUMS = {'TK1': 'START', 'TK2': 'TK2go', 'SD': 'SRCH', 'RD': 'RSTGO'}
 
 
-def times(Lr, G=50, U=160):
+def times(Lr, G=50, U=160, Dl=110, Tr=110):
     """event times (rt after the drum starts).  U: margin between latching a condition and
-    using it (the latch output has to travel to its users)."""
+    using it (the latch output has to travel to its users).  Dl: data/select lead before a
+    write strobe, Tr: hold time after it (lane-length skews inside the controller)."""
     T = {}
     # ---- TK1 ----
-    T['ld'] = 6; T['w1s'] = 70; T['w1stb'] = 150; T['w1r'] = 230
-    T['p1h'] = 230; T['p2h'] = 280
-    T['s1'] = 310 + Lr
-    T['w3as'] = T['s1'] + U; T['w3astb'] = T['w3as'] + 60; T['w3ar'] = T['w3astb'] + 70
+    T['ld'] = 6; T['w1s'] = 70; T['w1stb'] = T['w1s'] + Dl; T['w1r'] = T['w1stb'] + Tr
+    T['p1h'] = T['w1r']; T['p2h'] = T['p1h'] + 50
+    T['s1'] = T['p2h'] + 30 + Lr
+    T['w3as'] = T['s1'] + U; T['w3astb'] = T['w3as'] + Dl; T['w3ar'] = T['w3astb'] + Tr
     T['wall'] = T['s1'] + U + 2; T['incr'] = T['s1'] + U + 4
-    T['ea'] = T['w3astb'] + 30 + G
+    T['ea'] = T['w3ar'] + 10 + G
     # ---- TK2 (starts at ea) ----
     T['selt'] = 6; T['s2'] = 40 + Lr; T['tstb'] = T['s2'] + 12
     T['p1t'] = T['s2'] + 120; T['p2t'] = T['p1t'] + 50; T['seltr'] = T['p1t'] + 2
     T['eb'] = T['seltr'] + Lr - 40
     T['s3'] = T['p2t'] + 30 + Lr
-    T['coll'] = T['s3'] + U; T['w3cs'] = T['s3'] + U; T['w3cstb'] = T['w3cs'] + 60
-    T['w3cr'] = T['w3cstb'] + 70; T['ec'] = T['w3cstb'] + 30 + G
+    T['coll'] = T['s3'] + U; T['w3cs'] = T['s3'] + U; T['w3cstb'] = T['w3cs'] + Dl
+    T['w3cr'] = T['w3cstb'] + Tr; T['ec'] = T['w3cr'] + 10 + G
     # ---- SD ----
     T['sds'] = 6; T['sdq'] = 40 + Lr
-    T['sdfs'] = T['sdq'] + U; T['sdf1'] = T['sdq'] + U + 2; T['sdfstb'] = T['sdfs'] + 60
-    T['sdf2'] = T['sdf1'] + 50; T['sdrt'] = T['sdf2'] + 40
-    T['sdfr'] = T['sdfstb'] + 70; T['sdsr'] = T['sdfstb'] + 30 + G; T['sdst'] = T['sdsr'] + Lr - 40
+    T['sdfs'] = T['sdq'] + U; T['sdf1'] = T['sdq'] + U + 2; T['sdfstb'] = T['sdfs'] + Dl
+    T['sdf2'] = T['sdf1'] + 50
+    T['sdfr'] = T['sdfstb'] + Tr; T['sdsr'] = T['sdfr'] + 10 + G; T['sdst'] = T['sdsr'] + Lr - 40
+    T['sdrt'] = T['sdst'] + 20           # retry only after every tap of this search has passed
     # ---- RD ----
-    T['ri'] = 6; T['rall'] = 10; T['rcstb'] = 40 + Lr; T['rallr'] = T['rcstb'] + 30 + G
+    T['ri'] = 6; T['rall'] = 10; T['rcstb'] = 40 + Lr; T['rallr'] = T['rcstb'] + Tr + G
     T['rrst'] = T['rallr'] + 4; T['rp1'] = T['rrst'] + 120; T['rp2'] = T['rp1'] + 70
     T['rrstr'] = T['rp2'] + 160; T['rr3'] = T['rrstr'] + 40; T['rr3stb'] = T['rr3'] + 80 + Lr
-    T['rr3r'] = T['rr3stb'] + 30 + G; T['rfin'] = T['rr3r'] + 6; T['rld'] = T['rfin'] + 40
+    T['rr3r'] = T['rr3stb'] + Tr + G; T['rfin'] = T['rr3r'] + 6; T['rld'] = T['rfin'] + 40
     T['rstart'] = max(T['rr3r'] + Lr - 40, T['rld'] + 120)
     return T
 
@@ -133,6 +135,7 @@ class Resolver:
 
 def build(ga, ports, Lr=150, base=40, force_new=()):
     T = {k: v + base for k, v in times(Lr).items()}
+    ga.port_kind = dict(ports.get('kind', {}))
     for n, (row, u, d) in ports['in'].items(): ga.input(n, row, u, d)
     R = Resolver(ga, force_new); g = R.gate; rs = R.rs; dl = R.dl
     t = lambda drum, key, pol='+': (drum, pol, T[key])
@@ -286,6 +289,7 @@ def build(ga, ports, Lr=150, base=40, force_new=()):
     g('phi1S', [('P1H', '+'), ('sf1', '+')])
     g('phi2S', [('P2H', '+'), ('sf2', '+')])
     g('INC', [t('TK1', 'incr', '-'), ('EATL', '-')], nor=True)
+    g('RSTP', [t('RD', 'rfin')])
     ncopies = R.emit()
     for n, (row, to_u, extra) in ports['out'].items():
         ga.output(n, row, to_u, extra)

@@ -1,0 +1,45 @@
+drum copies {'TK1': 7, 'TK2': 6, 'SD': 6, 'RD': 8}
+built 850284 blocks 30.7 s; controller width 784
+move 1 E -> ok score 0 wall 5.3s tick 1437rt
+move 2 N -> ok score 0 wall 4.7s tick 2227rt
+move 3 W -> ok score 0 wall 4.0s tick 1412rt
+move 4 S -> ok score 0 wall 3.5s tick 1412rt
+move 5 S -> eat score 1 wall 3.7s tick 1422rt
+move 6 W -> ok score 1 wall 4.9s tick 2556rt
+move 7 S -> ok score 1 wall 4.0s tick 1412rt
+move 8 E -> ok score 1 wall 4.0s tick 1412rt
+move 9 N -> ok score 1 wall 3.5s tick 1412rt
+move 10 E -> eat score 2 wall 4.0s tick 1959rt
+move 11 S -> ok score 2 wall 4.1s tick 1719rt
+move 12 S -> dead score 2 wall 3.7s tick 1422rt
+game over, restarting
+move 13 E -> ok score 0 wall 30.7s tick 1437rt
+move 14 S -> ok score 0 wall 8.9s tick 2227rt
+move 15 W -> eat score 1 wall 6.5s tick 1412rt
+move 16 W -> ok score 1 wall 9.6s tick 2566rt
+move 17 N -> ok score 1 wall 5.9s tick 1412rt
+move 18 N -> eat score 2 wall 6.3s tick 1422rt
+move 19 W -> ok score 2 wall 7.4s tick 1719rt
+move 20 S -> ok score 2 wall 6.8s tick 1412rt
+move 21 S -> ok score 2 wall 6.2s tick 1422rt
+move 22 S -> eat score 3 wall 6.5s tick 1422rt
+move 23 E -> eat score 4 wall 9.6s tick 2556rt
+move 24 E -> ok score 4 wall 9.2s tick 2566rt
+move 25 E -> ok score 4 wall 5.7s tick 1422rt
+move 26 N -> ok score 4 wall 6.0s tick 1412rt
+move 27 N -> ok score 4 wall 6.5s tick 1422rt
+move 28 N -> eat score 5 wall 5.9s tick 1422rt
+move 29 W -> ok score 5 wall 7.5s tick 1719rt
+move 30 S -> ok score 5 wall 6.8s tick 1412rt
+move 31 S -> ok score 5 wall 6.5s tick 1422rt
+move 32 W -> ok score 5 wall 6.4s tick 1412rt
+move 33 W -> ok score 5 wall 6.3s tick 1422rt
+move 34 N -> ok score 5 wall 6.8s tick 1412rt
+move 35 N -> eat score 6 wall 6.8s tick 1422rt
+move 36 E -> ok score 6 wall 7.7s tick 1719rt
+move 37 S -> ok score 6 wall 6.5s tick 1412rt
+move 38 S -> dead score 6 wall 6.5s tick 1412rt
+game over, restarting
+move 39 E -> ok score 0 wall 32.1s tick 1437rt
+move 40 N -> ok score 0 wall 8.8s tick 2227rt
+errors 0 games 2 burnouts []

@@ -26,11 +26,13 @@ U_ = (1, 0, 0); V_ = (0, 0, 1)
 
 class Frame:
     """local (u,y,v) -> world.  mirror=True swaps the horizontal axes (u->z, v->x)."""
-    def __init__(self, ox=0, oz=0, mirror=False, flipu=False, flipv=False):
+    def __init__(self, ox=0, oz=0, mirror=False, flipu=False, flipv=False, oy=0):
         self.ox, self.oz, self.mirror, self.flipu, self.flipv = ox, oz, mirror, flipu, flipv
+        self.oy = oy
     def P(self, u, y, v):
         if self.flipu: u = -u
         if self.flipv: v = -v
+        y += self.oy
         if self.mirror: return (self.ox + v, y, self.oz + u)
         return (self.ox + u, y, self.oz + v)
     def D(self, d):
@@ -42,7 +44,7 @@ class Frame:
         return (du, dy, dv)
     def sub(self, du, dv):
         """child frame translated by local (du, dv)"""
-        f = Frame(self.ox, self.oz, self.mirror, self.flipu, self.flipv)
+        f = Frame(self.ox, self.oz, self.mirror, self.flipu, self.flipv, self.oy)
         x, _, z = self.P(du, 0, dv)
         f.ox, f.oz = x, z
         # translation already applied; reset flips relative to new origin

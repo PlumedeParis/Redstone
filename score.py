@@ -157,7 +157,14 @@ class Score:
     def __init__(self, N, x0=0, z0=200):
         self.N, self.x0, self.z0 = N, x0, z0
         self.zdig = z0 + 6                  # digit rows start here
+        self.x_ga = x0 + 36 + 16 * 3 + 2    # score gate array west edge
+        self.lose_rows = [self.zdig + 2, self.zdig + 6, self.zdig + 10]
+        self.winl_rows = [self.zdig + 4, self.zdig + 8, self.zdig + 12]
         self.ring_z = {'SU': z0 + 70, 'ST': z0 + 110, 'SH': z0 + 150}
+
+    def panel_tap_positions(self):
+        return ({'LOSE': [(self.x0 + x, r) for r in self.lose_rows for x in range(1, 14, 2)],
+                 'WINL': [(self.x0 + 16 + x, r) for r in self.winl_rows for x in range(1, 14, 2)]})
 
     def build(self, w, ext_rows):
         """ext_rows: {'INC': row, 'RSTP': row, 'WIN': row, 'LOSE': [rows], 'WINL': [rows]}
@@ -166,15 +173,15 @@ class Score:
         x0, zd = self.x0, self.zdig
         # status panels
         self.panel_taps = {}
-        self.panel_taps['LOSE'] = build_panel(w, x0, zd, ext_rows['LOSE'], 14, 'LOSE')
-        self.panel_taps['WINL'] = build_panel(w, x0 + 16, zd, ext_rows['WINL'], 14, 'WINL')
+        self.panel_taps['LOSE'] = build_panel(w, x0, zd, self.lose_rows, 14, 'LOSE')
+        self.panel_taps['WINL'] = build_panel(w, x0 + 16, zd, self.winl_rows, 14, 'WINL')
         # digits
         xd = x0 + 36
         taps = {}
         for i, dig in enumerate(('H', 'T', 'U')):
             for s, p in build_digit(w, xd + 16 * i, zd, dig).items(): taps[(dig, s)] = p
         self.digit_taps = taps
-        x_ga = xd + 16 * 3 + 2
+        x_ga = self.x_ga
         # ring geometry (rings east of the gate array; built after the GA width is known)
         ring_n = {'SU': 10, 'ST': 10, 'SH': 2}
         # first pass: gate array width
@@ -197,7 +204,7 @@ class Score:
                 key = f'{dig}_{s}' if dig != 'H' else 'H_bc'
                 if key in outs: outs[key][2].append(z)
                 else: outs[key] = (z, x, [])
-            outs['WIN'] = (ext_rows['WIN'], x0 - 1, [])
+            outs['WIN'] = (ext_rows['WIN'], ext_rows.get('WIN_TO', x0 - 1), [])
             return {'in': ins, 'out': outs}
         ga = gatearray.GateArray2D(u0=x_ga, label='scr', row0=self.z0 + 200)
         build_score_ga(ga, ports(10 ** 6), N); ga.place()

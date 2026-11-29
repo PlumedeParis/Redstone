@@ -14,9 +14,9 @@ t0 = time.time()
 w, plant, ga, T = machine_full.build(N)
 # button inputs: solid blocks at the west end of the input lanes
 IN = {}
-for b in machine_full.BUTTON_ROWS:
-    z = ga.nets[b].row
-    p = (ga.u0 - 1, -1, z); w.solid(p, 'white_concrete', 'btn:' + b); w.solid((ga.u0 - 1, -2, z), 'stone')
+for b in machine_full.BUTTONS:
+    z = machine_full.EXT_ROWS[b]
+    p = (machine_full.EXT_X + 1, -1, z); w.solid(p, 'white_concrete', 'btn:' + b); w.solid((p[0], -2, z), 'stone')
     IN[b] = p
 w.finalize(); machine_full.settle(w, ga)
 print('built', len(w.b), 'blocks', round(time.time() - t0, 1), 's; controller width', ga.u1 - ga.u0)
@@ -24,14 +24,13 @@ pos = {}
 for p, b in w.b.items():
     if b.label and b.label.startswith('ctl.') and b.label.endswith('.out'):
         pos[b.label[4:-4]] = p
-status = {n: (machine_full.GA_EAST + 2, -1, ga.nets[n].row) for n in machine_full.STATUS}
+status = {'LOSE': pos['LOSE'], 'RUN': pos['RUN']}
 on = lambda n: w.on(pos[n])
 
 # port probes: controller side of every plant lane
 probes = {}
 for key, (z, x) in plant.lanes.items():
-    px = x if key[0] == 'TRUNK' else x - 1
-    probes[key] = (px, -1, z)
+    probes[key] = (x, -5, z) if key[0] == 'TRUNK' else (x - 1, -1, z)     # tower top torches
 events = []
 last = {k: w.on(p) for k, p in probes.items()}
 def hook(wd):
@@ -100,7 +99,14 @@ errors = 0; games = 0
 PORT = {k: p for k, p in probes.items()}
 plast = {k: w.on(p) for k, p in PORT.items()}
 pev = []            # (rt, key, value)
+DBG = ['SRCH', 'OCCL', 'FDMs', 'FDM', 'FSTB', 'STB', 'SUCC', 'START_s', 'START', 'sf1', 'sf2', 'RETRY', 'SELS', 'ndD0', 'selS']
+dlast = {n: False for n in DBG}
+dev = []
 def phook(wd):
+    for n in DBG:
+        if n in pos:
+            v = wd.on(pos[n])
+            if v != dlast[n]: dlast[n] = v; dev.append((wd.time // 2, n, v))
     for k, p in PORT.items():
         v = wd.on(p)
         if v != plast[k]: plast[k] = v; pev.append((wd.time // 2, k, v))
@@ -180,7 +186,13 @@ while moves < MOVES:
         got = board(); exp = ref.expected()
         if got != exp:
             errors += 1; print('MISMATCH at move', moves); print(show(got)); print('expected'); print(show(exp))
-            print([(k, got[k], exp[k]) for k in got if got[k] != exp[k]][:6]); break
+            print([(k, got[k], exp[k]) for k in got if got[k] != exp[k]][:6])
+            t1 = w.time // 2
+            for e in dev:
+                if e[0] > t1 - 4000: print('  ', e)
+            pe = [e for e in pev if e[0] > t1 - 4000]
+            for e in pe[-60:]: print('  P', e)
+            break
     else:
         w.run(2 * 150, hook=phook)
     # this tick moves in direction nxt (latched at +8)

@@ -1,7 +1,7 @@
 """Full machine = plant (board, units, wiring, trunks) + controller gate array."""
 import sys, time
 from sim import *
-import art, machine, gatearray, controller
+import art, machine, gatearray, controller, score
 
 GA_EAST = -56           # controller must end west of the trunk stairs
 
@@ -19,67 +19,98 @@ for r in ('SY', 'TY', 'HY', 'SX', 'TX', 'HX'): LANE_NET[(r, 'nRST')] = 'nRST'
 for r in ('SX', 'SY'):
     LANE_NET[(r, 'P')] = 'nRST'; LANE_NET[(r, 'M')] = 'nRST'
 
-BUTTON_ROWS = {'BN': 4, 'BS': 6, 'BE': 8, 'BW': 10, 'BR': 12, 'WIN': 14}
-STATUS = ('LOSE', 'WINL', 'RUN', 'INC')
+EXT_ROWS = {'INC': 250, 'RSTP': 252, 'WIN': 254, 'BN': 256, 'BS': 258, 'BE': 260, 'BW': 262, 'BR': 264}
+BUTTONS = ('BN', 'BS', 'BE', 'BW', 'BR')
+EXT_X = -55                 # controller-side end of the external lanes
+STATUS = ()
 
 
-def ports_for(plant, u0):
+def ports_for(plant, u0, sc=None):
     outs = {}
     for key, (z, x) in plant.lanes.items():
         net = LANE_NET[key]
-        to_u = x if key[0] == 'TRUNK' else x - 1
+        to_u = x if key[0] == 'TRUNK' else x - 1     # TRUNK: tower x (under the trunk top)
         if net in outs:
             outs[net][2].append(z)
         else:
             outs[net] = [z, to_u, []]
     for net in outs.values(): assert len(set([net[0]] + net[2])) == 1 + len(net[2])
     ins = {}
-    for n, z in BUTTON_ROWS.items(): ins[n] = (None, u0, +1)
+    for n in BUTTONS + ('WIN',): ins[n] = (EXT_ROWS[n], EXT_X, -1)
     for n in ('bO', 'bD0', 'bD1'):
-        z, x = plant.outs[n]; ins[n] = (z, x, -1)
+        z, x = plant.outs[n]; ins[n] = (z, x, -1)        # trunk top x
     for n in ('ANYX', 'ANYY'):
         z, x = plant.outs[n]; ins[n] = (z, x - 1, -1)
-    return {'in': ins, 'out': {k: tuple(v) for k, v in outs.items()}}
-
-
-def build(N, Lr=150, status_out=True):
-    w = World()
-    plant = machine.Plant(N)
-    plant.build(World())            # geometry only (ports)
-    # pass 1: measure controller width
-    GA = gatearray.GateArray2D
-    force = set()
-    for it in range(20):
-        ga = GA(u0=0, label='ctl', row0=4)
-        controller.build(ga, ports_for(plant, 0), Lr, force_new=force)
-        for n in STATUS: ga.output(n, None, 10**6)
-        ga.place()
-        bad = ga.drum_violations()
-        if not bad: break
-        force |= bad
+    if sc is not None:
+        outs['INC'] = [EXT_ROWS['INC'], sc.x_ga - 1, []]
+        outs['RSTP'] = [EXT_ROWS['RSTP'], sc.x_ga - 1, []]
+        pt = sc.panel_tap_positions()
+        for n, rows in (('LOSE', sc.lose_rows), ('WINL', sc.winl_rows)):
+            outs[n] = [rows[0], min(x for x, z in pt[n]) - 2, rows[1:]]
     else:
-        raise RuntimeError('drum copies did not converge')
-    width = ga.u1 - ga.u0
-    u0 = GA_EAST - width
+        for n in ('INC', 'RSTP', 'LOSE', 'WINL'): outs[n] = [EXT_ROWS.get(n, 300 + len(outs)), GA_EAST + 1, []]
+    outs = {k: tuple(v) for k, v in outs.items()}
+    kind = {n: 'trunk' for n in ('STB', 'ndO', 'ndD0', 'ndD1', 'bO', 'bD0', 'bD1')}
+    return {'in': ins, 'out': outs, 'kind': kind}
+
+
+GA_CX = 70              # controller centre x (it lies under the plant)
+
+
+def panel_cont(sc):
+    pt = sc.panel_tap_positions(); cont = {}
+    for n in ('LOSE', 'WINL'):
+        rows = {}
+        for (x, z) in pt[n]: rows.setdefault(z, []).append(x)
+        cont[n] = (rows, max(x for x, z in pt[n]))
+    return cont
+
+
+def build(N, Lr=150, display=False, with_score=True):
+    w = World()
+    plant = machine.Plant(N, display=display)
+    plant.build(World())            # geometry only (ports)
+    sc = score.Score(N, x0=0, z0=200) if with_score else None
+    GA = gatearray.UnderGA
+    force = set()
+    u0 = -300
+    for rnd in range(2):
+        for it in range(20):
+            ga = GA(u0=u0, label='ctl', row0=4)
+            controller.build(ga, ports_for(plant, u0, sc), Lr, force_new=force)
+            ga.place()
+            bad = ga.drum_violations()
+            if not bad: break
+            force |= bad
+        else:
+            raise RuntimeError('drum copies did not converge')
+        if rnd == 0: u0 = min(u0, GA_CX - (ga.u1 - ga.u0) // 2)
     ga = GA(u0=u0, label='ctl', row0=4)
-    T, ncop = controller.build(ga, ports_for(plant, u0), Lr, force_new=force)
+    T, ncop = controller.build(ga, ports_for(plant, u0, sc), Lr, force_new=force)
     print("drum copies", ncop)
-    if status_out:
-        for n in STATUS: ga.output(n, None, GA_EAST + 1)
     ga.place()
-    # status outputs: lanes ending at the east edge of the controller (lamps for now)
-    ga.build(w, art.Frame())
-    plant = machine.Plant(N)
+    bad = ga.drum_violations()
+    if bad: raise RuntimeError(f'drum violations {bad}')
+    plant = machine.Plant(N, display=display)
     plant.build(w)
-    for n in STATUS:
-        z = ga.nets[n].row
-        w.lamp((GA_EAST + 2, -1, z), 'status:' + n); w.solid((GA_EAST + 2, -2, z), 'stone')
+    if sc is not None:
+        sc.build(w, {'INC': EXT_ROWS['INC'], 'RSTP': EXT_ROWS['RSTP'], 'WIN': EXT_ROWS['WIN'],
+                     'WIN_TO': EXT_X + 1})
+        ga.cont = panel_cont(sc)
+    ga.build(w, art.Frame(oy=GA.OY))
+    bad = ga.check_interface(w)
+    if bad:
+        for b in bad[:20]: print('INTERFACE', b)
+        raise RuntimeError(f'{len(bad)} interface conflicts')
+    w.score = sc
     return w, plant, ga, T
 
 
 def settle(w, ga, max_gt=20000):
     """finalize must have been called.  bring the machine to a defined stable state"""
-    pts = ga.init_points(w, art.Frame())
+    pts = ga.init_points(w, art.Frame(oy=ga.OY))
+    sc = getattr(w, 'score', None)
+    if sc is not None: pts = pts + sc.ga.init_points(w, art.Frame())
     w.settle_initial(max_gt=50)
     for p in pts: w.swap(p, Block('rblock'))
     w.run(max_gt, until_idle=True)

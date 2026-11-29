@@ -599,3 +599,271 @@ class GateArray2D(GateArray):
                         bad.add((net.group, t))
                 prev_u, prev_t = u, t
         return bad
+
+
+class UnderGA(GateArray2D):
+    """2-D gate array built below the plant (lanes at y = OY-1 = -12).
+    Output ports rise through a torch tower standing on a lane tap (torches at y=-11,-9,...):
+      'lane'  : 6 torches, the top torch at (to_u,-1) drives the plant lane starting at to_u+1
+      'trunk' : 4 torches, the top torch at (to_u,-5) drives the trunk top dust at (to_u+1,-5)
+    Input ports come down a dust stair and land on a GA lane; a buffer gate next to the
+    landing drives the internal net (its own row, both directions):
+      'lane'  : the plant lane ends at src+1 (y=-1); repeater at (src,-1), 13 steps (one
+                repeater on a flat), GA lane from src-15
+      'trunk' : the trunk top dust at (src,-5); 7 steps west, GA lane from src-8
+    Rows: barycentric ordering around the fixed port rows.  Placement: buffers east-first,
+    timed gadgets, then the rest tallest-first."""
+    OY = -11
+
+    def __init__(self, u0=0, label='ga', row0=0, rowdir=+1):
+        super().__init__(u0, label, row0, rowdir)
+        self.towers = {}; self.stairs = {}; self.cont = {}; self.port_kind = {}
+
+    def input(self, name, row, u=None, d=+1):
+        assert d == -1, f'input {name} must flow west'
+        raw = name + '_in'
+        kind = self.port_kind.get(name, 'lane')
+        self.stairs[raw] = (u, kind)
+        super().input(raw, row, u - (15 if kind == 'lane' else 8), d)
+        self.gate(name, [(raw, '+')], label=name + 'buf')
+
+    def output(self, name, row=None, to_u=None, extra=(), end_rep=True):
+        super().output(name, row, to_u, extra, end_rep=False)
+        self.towers[name] = (to_u, self.port_kind.get(name, 'lane'))
+    # ---------------- rows ----------------
+    def assign_rows_2d(self, iters=30):
+        import statistics
+        gnets = []
+        for gd in self.gads:
+            ns = [gd.out] + list(getattr(gd, 'also', [])) + [n for (n, u, p, t) in self.in_taps_static(gd)]
+            gnets.append(ns)
+        fixed = {}
+        for n, net in self.nets.items():
+            if net.fixed is not None: fixed[n] = [net.fixed] + list(net.extra)
+        blocked = set()
+        for rs in fixed.values():
+            for r in rs: blocked |= {r - 1, r, r + 1}
+        rsq = set(getattr(self, 'rslist', []))
+        free = [n for n in self.nets if n not in fixed]
+        users = defaultdict(list)
+        for i, ns in enumerate(gnets):
+            for n in ns: users[n].append(i)
+        lo = min(min(r) for r in fixed.values()); hi = max(max(r) for r in fixed.values())
+        span = max(hi - lo, 2 * len(free) + 10)
+        pos = {n: lo + span * statistics.mean(users[n]) / len(gnets) for n in free}
+        npos = lambda n: statistics.mean(fixed[n]) if n in fixed else pos[n]
+        for it in range(iters):
+            gp = [statistics.mean(npos(n) for n in ns) for ns in gnets]
+            for n in free: pos[n] = statistics.mean(gp[i] for i in users[n])
+            order = sorted([n for n in free if n not in rsq], key=lambda n: pos[n])
+            taken = set(blocked); newpos = {}
+            def ok(r): return r not in taken and r - 1 not in taken and r + 1 not in taken
+            for n in order:
+                want = round(pos[n] / 2) * 2
+                grp = [n] + ([n[1:]] if n.startswith('n') and n[1:] in rsq and n[1:] in pos else [])
+                k = 0
+                while True:
+                    hit = None
+                    for c in (want + k, want - k):
+                        rows = [c + 2 * j for j in range(len(grp))]
+                        if all(ok(r) for r in rows): hit = rows; break
+                    if hit: break
+                    k += 2
+                for j, m in enumerate(grp): newpos[m] = hit[j]; taken.add(hit[j])
+            for n in free:
+                if n not in newpos:
+                    c = round(pos[n] / 2) * 2; k = 0
+                    while not ok(c + k): k += 2
+                    newpos[n] = c + k; taken.add(c + k)
+            pos = newpos
+        for n in free: self.nets[n].row = pos[n]; self.nets[n].wrow = pos[n]
+        for n, net in self.nets.items():
+            if net.fixed is not None: net.row = net.fixed; net.wrow = net.fixed
+
+    def reserved(self):
+        out = []
+        for n, (x, k) in self.towers.items():
+            net = self.nets[n]
+            for r in [net.fixed] + list(net.extra): out.append((x - 2, x + 2, r - 1, r + 1))
+        for n, (x, k) in self.stairs.items():
+            r = self.nets[n].fixed
+            out.append((self.nets[n].src_u - 1, x + 1, r - 1, r + 1))
+        return out
+
+    # ---------------- placement ----------------
+    def place(self):
+        self.assign_rows_2d()
+        rsq = set(getattr(self, 'rslist', []))
+        units = []; i = 0; G = self.gads
+        while i < len(G):
+            if G[i].out.startswith('n') and G[i].out[1:] in rsq and i + 1 < len(G) and G[i + 1].out == G[i].out[1:]:
+                units.append([G[i], G[i + 1]]); i += 2
+            else:
+                units.append([G[i]]); i += 1
+        def timed(u):
+            return any(t is not None for gd in u for (n, o, p, t) in self.in_taps_static(gd)) or \
+                any(self.nets[o].drum for gd in u for o in [gd.out] + list(getattr(gd, 'also', [])))
+        def h(u): return max(self.vspan(gd)[1] - self.vspan(gd)[0] for gd in u)
+        def constrained(u):
+            return any(n in self.stairs for gd in u for (n, o, p, t) in self.in_taps_static(gd))
+        A = [u for u in units if timed(u)]
+        B = sorted([u for u in units if not timed(u)], key=lambda u: (not constrained(u), -h(u)))
+        # constrained timed units: move right after their dependencies
+        for cu in [u for u in A if constrained(u)]:
+            A.remove(cu)
+            deps = 0
+            for gd in cu:
+                for (n, o, p, t) in self.in_taps_static(gd):
+                    if t is None: continue
+                    for k, u in enumerate(A):
+                        for g2 in u:
+                            outs = [g2.out] + list(getattr(g2, 'also', []))
+                            if n in outs: deps = max(deps, k + 1)
+                            for (n2, o2, p2, t2) in self.in_taps_static(g2):
+                                if n2 == n and t2 is not None and t2 <= t: deps = max(deps, k + 1)
+            A.insert(deps, cu)
+        Bc = [u for u in B if constrained(u)]; Bf = [u for u in B if not constrained(u)]
+        self.gads = [gd for u in Bc + A + Bf for gd in u]
+        east_first = {id(gd) for u in Bc for gd in u if len(u) == 1}
+        rects = list(self.reserved())
+        last_drum = {}
+        def fits(ua, ub, va, vb):
+            for (a, b, c, d) in rects:
+                if ua <= b and ub >= a and va <= d and vb >= c: return False
+            return True
+        def umin_of(gd):
+            umin = self.u0 + 2
+            for (n, off, pol, t) in self.in_taps_static(gd):
+                net = self.nets[n]
+                if t is None: continue
+                if n in last_drum: lu, lt = last_drum[n]
+                else:
+                    if not (isinstance(net.producer, Gadget) and net.producer.g is not None):
+                        raise ValueError(f'drum {n} producer must be placed before its taps')
+                    lu, lt = self.out_u(net.producer), -self.DRUM_SLACK
+                umin = max(umin, lu + 1 + math.ceil((t - lt) / 4) - off)
+            return umin
+        def umax_of(gd):
+            lim = 10 ** 9
+            for (n, off, pol, t) in self.in_taps_static(gd):
+                if n in self.stairs: lim = min(lim, self.nets[n].src_u - 2 - off)
+            return lim
+        def commit(gd, u):
+            gd.g = u
+            va, vb = self.vspan(gd)
+            rects.append((u, u + self.width(gd), va, vb))
+            for (n, off, pol, t) in self.in_taps_static(gd):
+                if t is not None: last_drum[n] = (u + off, t)
+        gads = self.gads
+        i = 0
+        while i < len(gads):
+            gd = gads[i]
+            pair = (gd.out.startswith('n') and gd.out[1:] in rsq and i + 1 < len(gads) and gads[i + 1].out == gd.out[1:])
+            if pair:
+                g2 = gads[i + 1]
+                w1, w2 = self.width(gd), self.width(g2)
+                va1, vb1 = self.vspan(gd); va2, vb2 = self.vspan(g2)
+                u = max(umin_of(gd), umin_of(g2) - w1 - 2)
+                lim = min(umax_of(gd), umax_of(g2) - w1 - 2)
+                while not (fits(u - 1, u + w1 + 1, va1, vb1) and fits(u + w1 + 1, u + w1 + w2 + 3, va2, vb2)): u += 1
+                if u > lim: raise ValueError(f'{gd.label}: no room west of its input stair')
+                commit(gd, u); commit(g2, u + w1 + 2)
+                i += 2; continue
+            w = self.width(gd)
+            va, vb = self.vspan(gd)
+            if id(gd) in east_first:
+                u = umax_of(gd)
+                while u >= umin_of(gd) and not fits(u - 1, u + w + 1, va, vb): u -= 1
+                if u < umin_of(gd): raise ValueError(f'{gd.label}: no room west of its input stair (east-first)')
+                commit(gd, u); i += 1; continue
+            u = umin_of(gd)
+            while not fits(u - 1, u + w + 1, va, vb): u += 1
+            if u > umax_of(gd): raise ValueError(f'{gd.label}: no room west of its input stair (umin {umin_of(gd)} u {u} umax {umax_of(gd)} u0 {self.u0})')
+            commit(gd, u)
+            i += 1
+        self.u1 = max(b for (a, b, c, d) in rects) + 3
+        for gd in self.gads:
+            for (n, u, pol, t) in self.in_taps(gd):
+                net = self.net(n)
+                net.taps.append((u, gd, pol))
+                if t is not None: net.times[u] = t
+        for n, net in self.nets.items():
+            if net.producer is None: raise ValueError(f'net {n} has no producer')
+            net._pu, net._e, net._w = self.segments(net)
+            if net.drum and net._w: raise ValueError(f'drum {n} tapped west of producer')
+
+    # ---------------- build ----------------
+    def build(self, w, fr):
+        assert fr.oy == self.OY
+        A = lambda x, y, z: (x, y, z)          # absolute (identity frame in x/z)
+        own = set(); cont = set()
+        def put(p, fn, *a):
+            fn(p, *a); own.add(p)
+        # input stairs (before the GA floor is laid)
+        lab = self.label
+        for n, (src, kind) in self.stairs.items():
+            r = self.nets[n].fixed
+            if kind == 'lane':
+                path = [('R', src, -1), ('D', src - 1, -1)]
+                path += [('D', src - k, -k) for k in range(2, 8)]
+                path += [('R', src - 8, -7), ('D', src - 9, -7)]
+                path += [('D', src - 9 - k, -7 - k) for k in range(1, 6)]
+            else:
+                path = [('D', src - k, -5 - k) for k in range(1, 8)]
+            for (kd, x, y) in path:
+                if kd == 'R': put((x, y, r), w.rep, (-1, 0, 0), 1, f'{lab}:{n}stairR')
+                else: put((x, y, r), w.dust, f'{lab}:{n}stair')
+                put((x, y - 1, r), w.solid, 'stone' if y == self.OY - 1 else 'white_concrete')
+            xl = path[-1][1]
+            put((xl, self.OY, r), w.glass)
+        # tower taps (the GA lays the lane events; the tower is placed afterwards)
+        self._ext = {}
+        for n, (x, kind) in self.towers.items():
+            net = self.nets[n]
+            self._ext[n] = [(x, r) for r in [net.fixed] + list(net.extra)]
+        super().build(w, fr)
+        for n, pts in self._ext.items():
+            top = -1 if self.towers[n][1] == 'lane' else -5
+            for (x, r) in pts:
+                above = (x, top + 1, r)
+                b = w.b.get(above)
+                if b is not None and b.kind == 'solid' and b.label is None and (x, top + 2, r) not in w.b:
+                    del w.b[above]           # plain floor block: keep the tower torch from powering it
+                for y in range(self.OY, top + 1):
+                    if (y - self.OY) % 2 == 0:
+                        put((x, y, r), w.torch, f'{lab}:{n}tw' + ('T' if y == top else ''))
+                    else:
+                        put((x, y, r), w.solid, 'red_concrete', f'{lab}:{n}twB')
+        # plant-level continuations (lanes with external taps, e.g. status panels)
+        for n, (xs_by_row, x_end) in self.cont.items():
+            x = self.towers[n][0]
+            for r, xs in xs_by_row.items():
+                placed = art.build_lane(w, art.Frame(), r, [(u, 'tap') for u in xs], +1, x + 1, x_end,
+                                        segments=[(x + 1, x_end)], label=f'{self.label}:{n}cont')
+                for u in placed:
+                    own.add((u, -1, r)); own.add((u, -2, r))
+                    cont.add((u, -1, r)); cont.add((u, -2, r))
+        self._own = own; self._cont = cont
+
+    def check_interface(self, w):
+        """plant-level tower/stair cells: foreign components next to them (other than the
+        intended plant contact) and solid blocks above tower torches"""
+        bad = []
+        ok = set()
+        for n, (x, k) in self.towers.items():
+            net = self.nets[n]; top = -1 if k == 'lane' else -5
+            for r in [net.fixed] + list(net.extra): ok.add((x + 1, top, r))
+        for n, (x, k) in self.stairs.items():
+            r = self.nets[n].fixed
+            ok.add((x + 1, -1, r) if k == 'lane' else (x, -5, r))
+        for p in self._own:
+            if p[1] < -7 or p in self._cont: continue
+            b0 = w.b[p]
+            for d in ALL6:
+                q = add(p, d)
+                if q in self._own or q not in w.b or q in ok: continue
+                b = w.b[q]
+                if b.kind in ('air', 'solid', 'glass') and not (b0.kind == 'torch' and d == U and b.kind == 'solid'):
+                    continue
+                bad.append((p, q, b.kind, b.label))
+        return bad

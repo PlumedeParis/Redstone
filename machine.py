@@ -22,8 +22,9 @@ DUMMY_Z = -2
 
 
 class Plant:
-    def __init__(self, N, display=False):
+    def __init__(self, N, display=False, under=True):
         self.N = N; self.display = display
+        self.under = under          # controller below: trunk tops are fed / read from underneath
         self.y0 = N // 2 - 1
         self.ALLX_z = -4
         self.oHX = -20; self.oTX = -38; self.oSX = -56
@@ -120,15 +121,21 @@ class Plant:
             zs = [16 * r + lanez[name] for r in range(N)]
             self._trunk(w, xt, TR[name], zs[-1], +1, branch_z=zs)
             for z in zs: self._ctrl_branch(w, xt, z)
-            self._ctrl_top(w, xt, TR[name])
-            self.lanes[('TRUNK', name)] = (TR[name], xt - 5)
+            if self.under:
+                self.lanes[('TRUNK', name)] = (TR[name], xt - 1)
+            else:
+                self._ctrl_top(w, xt, TR[name])
+                self.lanes[('TRUNK', name)] = (TR[name], xt - 5)
         for name in BUS_TRUNKS:
             xt = TRUNK_X[name]
             zs = [16 * r + lanez[name] for r in range(N)]
             self._trunk(w, xt, TR[name], zs[-1], -1, branch_z=zs + ([DUMMY_Z] if name == 'bO' else []))
             for z in zs: self._bus_branch(w, xt, z)
-            self._bus_top(w, xt, TR[name])
-            self.outs[name] = (TR[name], xt - 5)
+            if self.under:
+                self.outs[name] = (TR[name], xt)
+            else:
+                self._bus_top(w, xt, TR[name])
+                self.outs[name] = (TR[name], xt - 5)
         return self
 
     # ---------------------------------------------------------------
