@@ -22,8 +22,8 @@ DUMMY_Z = -2
 
 
 class Plant:
-    def __init__(self, N):
-        self.N = N
+    def __init__(self, N, display=False):
+        self.N = N; self.display = display
         self.y0 = N // 2 - 1
         self.ALLX_z = -4
         self.oHX = -20; self.oTX = -38; self.oSX = -56
@@ -48,6 +48,7 @@ class Plant:
         for r in range(N):
             for c in range(N):
                 ram.build_cell(w, f, 16 * c, 16 * r, tag=f'c{c}r{r}.')
+                if self.display: ram.build_display(w, 16 * c, 16 * r, tag=f'c{c}r{r}.')
         for x in range(0, 16 * N):
             for z in range(0, 16 * N):
                 if (x, z) in f.floor_holes: continue

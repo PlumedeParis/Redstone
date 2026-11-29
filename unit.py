@@ -24,7 +24,8 @@ LINE_U = 9
 ROWS = {'nRST': -2, 'Elink': 0, 'P': 2, 'Wlink': 4, 'M': 6, 'phi1': 8, 'phi2': 10, 'sel': 12, 'ANY': 14}
 
 
-def stage(w, fr, lanes, k, tag, const=False, ein=True, win=True, eout=True, wout=True, anyout=False):
+def stage(w, fr, lanes, k, tag, const=False, ein=True, win=True, eout=True, wout=True, anyout=False,
+          out_row=None):
     """one stage at frame fr (local origin = stage origin)"""
     L = lambda u, v, y=1: fr.P(u, y, v)
     D = fr.D
@@ -84,8 +85,13 @@ def stage(w, fr, lanes, k, tag, const=False, ein=True, win=True, eout=True, wout
     dust(5, 12, 'nsel')
     w.cmp(L(6, 12), D(DN), t + 'Cmux', 'subtract')
     blk(6, 13, 'O')
-    dust(7, 13, 'stair')
-    blk(8, 13, 'stairB'); dust(8, 13, 'stair', y=2)
+    if out_row is None:
+        dust(7, 13, 'stair')
+        blk(8, 13, 'stairB'); dust(8, 13, 'stair', y=2)
+    else:
+        # output on its own lane (row out_row) instead of the column line
+        for v in range(14, out_row): rep(6, v, DN, 'Oo')
+        inj(6, out_row, 'JO')
 
 
 def all_stage(w, fr, lanes, k, tag):
@@ -100,7 +106,7 @@ def all_stage(w, fr, lanes, k, tag):
 
 
 def register_row(w, fr, n, tag, const_k=None, kind='bidir', ctrl_dir=+1, u0=-4, u1=None,
-                 anyout=False):
+                 anyout=False, out_lanes=False, out_dir=+1):
     """build n stages + their lanes.  kind: 'bidir' (H/T) or 'ring' (S).
     ctrl_dir: direction the control lanes flow (+1: from low u).  returns lanes dict"""
     lanes = art.Lanes()
@@ -111,7 +117,8 @@ def register_row(w, fr, n, tag, const_k=None, kind='bidir', ctrl_dir=+1, u0=-4, 
                   eout=(k < n - 1), wout=(k > 0), anyout=anyout)
         else:   # ring: shift +u, wrap n-1 -> 0 through the Wlink row
             stage(w, sf, lanes, k, tag, const=(k == const_k), ein=(k > 0), win=(k == 0),
-                  eout=(k < n - 1), wout=(k == n - 1), anyout=anyout)
+                  eout=(k < n - 1), wout=(k == n - 1), anyout=anyout,
+                  out_row=(16 + 2 * k) if out_lanes else None)
     # lanes: events were registered in stage-local u; convert to row-local u
     if u1 is None: u1 = n * PITCH + 3
     built = {}
@@ -142,6 +149,15 @@ def register_row(w, fr, n, tag, const_k=None, kind='bidir', ctrl_dir=+1, u0=-4, 
             if evs: built[name] = art.build_lane(w, fr, v, evs, ctrl_dir, u0, u1, label=f'{tag}nRST')
         else:
             built[name] = art.build_lane(w, fr, v, evs, ctrl_dir, u0, u1, label=f'{tag}{name}')
+    if out_lanes:
+        for k in range(n):
+            v = 16 + 2 * k
+            if out_dir > 0:
+                built[f'OUT{k}'] = art.build_lane(w, fr, v, [(k * PITCH + 6, 'inj')], +1, k * PITCH + 6, u1,
+                                                  segments=[(k * PITCH + 6, u1)], label=f'{tag}OUT{k}')
+            else:
+                built[f'OUT{k}'] = art.build_lane(w, fr, v, [(k * PITCH + 6, 'inj')], -1, u0, k * PITCH + 6,
+                                                  segments=[(u0, k * PITCH + 6)], label=f'{tag}OUT{k}')
     holes = set()
     for v, evs in lanes.ev.items():
         for (u, kd, lab) in evs:

@@ -149,9 +149,9 @@ class GateArray:
         pu = self.out_u(net.producer)
         east = [u for (u, g, p) in net.taps if u > pu]
         west = [u for (u, g, p) in net.taps if u < pu]
-        eend = max(east) if east else None
-        if net.out_to is not None: eend = max(eend or pu, net.out_to)
-        e = (pu, eend) if eend is not None else None
+        if net.out_to is not None:
+            (east if net.out_to > pu else west).append(net.out_to)
+        e = (pu, max(east)) if east else None
         wsp = (min(west), pu) if west else None
         return pu, e, wsp
 
@@ -320,6 +320,9 @@ class GateArray:
                 w.rep(L(g + 3, rd), D(RT), 1, f'{lab}.xo')
                 distribute(g + 4, rd, outr, lab)
                 outputs(g, gd, net, lab, g + 4)
+        # external taps (e.g. display blocks fed by an output lane)
+        for n, pts in getattr(self, '_ext', {}).items():
+            for (x, z) in pts: events[z].append((x, 'tap'))
         # ---- lanes (drums last, compensated for their start-signal wire delay) ----
         self._placed = {}
         order = [n for n, net in self.nets.items() if not net.drum] + [n for n, net in self.nets.items() if net.drum]
@@ -331,7 +334,9 @@ class GateArray:
             spans = []
             if net._e: spans.append((net._e, net.row, +1))
             if net._w: spans.append((net._w, net.wrow, -1))
-            for r in net.extra: spans.append(((net._pu, net.out_to), r, +1))
+            for r in net.extra:
+                if net.out_to > net._pu: spans.append(((net._pu, net.out_to), r, +1))
+                else: spans.append(((net.out_to, net._pu), r, -1))
             done_p = set()
             for (a, b), row, dirn in spans:
                 evs = [(u, k) for (u, k) in events[row] if a <= u <= b]
@@ -350,9 +355,9 @@ class GateArray:
                 if net.producer == 'IN':
                     src = a if dirn > 0 else b
                     w.force(fr.P(src, -1, row), Block('rep', out=fr.D((dirn, 0, 0)), delay=1, label=f'{self.label}:{n}inR'))
-                if net.out_to is not None and dirn > 0 and net.end_rep and placed.get(end) == 'D':
+                if net.out_to is not None and net.end_rep and end == net.out_to and placed.get(end) == 'D':
                     p = fr.P(end, -1, row)
-                    w.force(p, Block('rep', out=fr.D(RT), delay=1, label=f'{self.label}:{n}endR'))
+                    w.force(p, Block('rep', out=fr.D((dirn, 0, 0)), delay=1, label=f'{self.label}:{n}endR'))
         # ---- floor ----
         holes = set()
         for v, evs in events.items():

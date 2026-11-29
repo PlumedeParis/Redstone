@@ -145,3 +145,49 @@ def build_board(w, nx, ny, x0=0, z0=0, display=None, lane_x0=None, lane_x1=None,
     for c in range(nx):
         build_column(w, x0 + c*PX + COL_X, cz0, z0 + ny*PZ - 1, label=f'col{c}')
     return f, cells, lanes
+
+
+# ---------------------------------------------------------------- display
+DISP_LATTICE = (2, 6, 10)
+
+
+def build_display(w, ox, oz, tag=''):
+    """lamp pixel above a cell.  O lights a 3x3 grid of lamp diamonds, (O or D0) lights the
+    centre diamond only (food).  Lamps at y=8.
+    tower: X block (y=1) -> torch y2 -> block y3 -> torch y4 -> block y5 (= bit)
+    distribution at y=5: repeater chain through 9 'P' blocks; above each P: torch y6, block
+    B y7 with four wall torches (y7) lighting the lamps above them and their neighbours."""
+    P = lambda x, y, z: (ox + x, y, oz + z)
+    t = tag
+    for (x, z) in ((6, 4), (6, 8)):        # X_O and X_D0
+        w.torch(P(x, 2, z), f'{t}tw{z}.t2'); w.solid(P(x, 3, z), 'gray_concrete', f'{t}tw{z}.b3')
+        w.torch(P(x, 4, z), f'{t}tw{z}.t4'); w.solid(P(x, 5, z), 'gray_concrete', f'{t}tw{z}.b5')
+    def rep(x, z, d, lab):
+        w.glass(P(x, 4, z)); w.rep(P(x, 5, z), d, 1, f'{t}{lab}')
+    L = DISP_LATTICE
+    for bx in L:
+        for bz in L:
+            w.solid(P(bx, 5, bz), 'gray_concrete', f'{t}P{bx}{bz}')
+    # O: tower -> P(6,2) -> ring through the 8 outer P blocks
+    rep(6, 3, N, 'dO')
+    for x in (5, 4, 3): rep(x, 2, W, 'dO')
+    for z in (3, 4, 5, 7, 8, 9): rep(2, z, S, 'dO')
+    for x in (3, 4, 5, 7, 8, 9): rep(x, 10, E, 'dO')
+    for z in (9, 8, 7, 5, 4, 3): rep(10, z, N, 'dO')
+    # centre: from P(2,6) (O) and from the D0 tower
+    for x in (3, 4, 5): rep(x, 6, E, 'dC')
+    rep(6, 7, N, 'dD')
+    lit = set()
+    for bx in L:
+        for bz in L:
+            w.torch(P(bx, 6, bz), f'{t}E{bx}{bz}.t')
+            w.solid(P(bx, 7, bz), 'black_concrete', f'{t}E{bx}{bz}.B')
+            for d in HOR:
+                w.wtorch(P(bx + d[0], 7, bz + d[2]), d, f'{t}E{bx}{bz}.w')
+            for dx in range(-2, 3):
+                for dz in range(-2, 3):
+                    if abs(dx) + abs(dz) <= 2: lit.add((bx + dx, bz + dz))
+    for bx in L:
+        for bz in L: lit.discard((bx, bz)); w.solid(P(bx, 8, bz), 'black_concrete', f'{t}hole')
+    for (x, z) in sorted(lit):
+        w.lamp(P(x, 8, z), f'{t}L')

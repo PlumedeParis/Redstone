@@ -1,1 +1,160 @@
 drum copies {'TK1': 7, 'TK2': 6, 'SD': 6, 'RD': 8}
+built 643621 blocks 41.0 s; controller width 1006
+PORT TIMING:
+  HX.sel changes [4139] near STB 4075-4107
+  HY.sel changes [4145] near STB 4075-4107
+  TX.sel changes [4139] near STB 4075-4107
+  TY.sel changes [4146] near STB 4075-4107
+  SX.sel changes [4142] near STB 4075-4107
+move 1 E -> ok score 0 wall 5.6s tick 1255rt
+move 2 S -> ok score 0 wall 5.0s tick 1890rt
+move 3 W -> eat score 1 wall 3.9s tick 1201rt
+move 4 W -> ok score 1 wall 4.4s tick 1938rt
+move 5 N -> ok score 1 wall 3.7s tick 1201rt
+move 6 N -> eat score 2 wall 4.0s tick 1211rt
+move 7 W -> ok score 2 wall 4.0s tick 1403rt
+move 8 S -> ok score 2 wall 4.2s tick 1201rt
+move 9 S -> ok score 2 wall 3.7s tick 1211rt
+move 10 S -> eat score 3 wall 4.0s tick 1211rt
+move 11 E -> eat score 4 wall 5.0s tick 1928rt
+move 12 N -> ok score 4 wall 4.6s tick 1928rt
+move 13 N -> ok score 4 wall 3.7s tick 1211rt
+move 14 E -> ok score 4 wall 4.2s tick 1201rt
+move 15 N -> ok score 4 wall 4.0s tick 1201rt
+move 16 E -> eat score 5 wall 4.2s tick 1201rt
+move 17 S -> ok score 5 wall 3.9s tick 1403rt
+move 18 S -> ok score 5 wall 3.7s tick 1211rt
+move 19 W -> ok score 5 wall 4.1s tick 1201rt
+move 20 W -> ok score 5 wall 3.8s tick 1211rt
+move 21 W -> ok score 5 wall 3.5s tick 1640rt
+move 22 N -> ok score 5 wall 4.1s tick 1201rt
+move 23 N -> eat score 6 wall 4.1s tick 1211rt
+move 24 E -> ok score 6 wall 5.6s tick 1928rt
+move 25 S -> ok score 6 wall 4.3s tick 1201rt
+move 26 E -> ok score 6 wall 4.7s tick 1201rt
+move 27 N -> ok score 6 wall 3.7s tick 1201rt
+move 28 E -> ok score 6 wall 5.1s tick 1201rt
+move 29 S -> ok score 6 wall 4.0s tick 1201rt
+move 30 S -> ok score 6 wall 3.9s tick 1211rt
+move 31 W -> ok score 6 wall 5.1s tick 1201rt
+move 32 S -> ok score 6 wall 4.7s tick 1201rt
+move 33 W -> ok score 6 wall 5.0s tick 1201rt
+move 34 W -> eat score 7 wall 4.2s tick 1211rt
+move 35 N -> ok score 7 wall 5.2s tick 1928rt
+move 36 N -> ok score 7 wall 4.2s tick 1211rt
+move 37 N -> eat score 8 wall 4.3s tick 1211rt
+move 38 E -> ok score 8 wall 4.8s tick 1403rt
+move 39 E -> ok score 8 wall 3.9s tick 1211rt
+move 40 E -> ok score 8 wall 4.2s tick 1211rt
+move 41 S -> ok score 8 wall 4.2s tick 1201rt
+move 42 S -> ok score 8 wall 4.3s tick 1211rt
+move 43 W -> ok score 8 wall 4.3s tick 1201rt
+move 44 S -> ok score 8 wall 4.6s tick 1201rt
+move 45 E -> eat score 9 wall 3.9s tick 1201rt
+move 46 E -> dead score 9 wall 5.5s tick 2463rt
+game over, restarting
+PORT TIMING:
+  HX.sel changes [85466] near STB 85402-85434
+  HY.sel changes [85472] near STB 85402-85434
+  TX.sel changes [85466] near STB 85402-85434
+  TY.sel changes [85473] near STB 85402-85434
+  SX.sel changes [85469] near STB 85402-85434
+  TX.nRST changes [84782] during clock 73464-85005
+move 47 E -> ok score 0 wall 9.3s tick 1255rt
+move 48 S -> ok score 0 wall 5.9s tick 1890rt
+move 49 W -> eat score 1 wall 4.5s tick 1201rt
+move 50 W -> ok score 1 wall 5.2s tick 1938rt
+move 51 N -> ok score 1 wall 3.9s tick 1201rt
+move 52 N -> eat score 2 wall 4.0s tick 1211rt
+move 53 E -> ok score 2 wall 4.2s tick 1403rt
+move 54 S -> ok score 2 wall 4.5s tick 1201rt
+move 55 E -> ok score 2 wall 4.3s tick 1201rt
+move 56 S -> ok score 2 wall 4.8s tick 1201rt
+move 57 W -> ok score 2 wall 5.1s tick 1201rt
+move 58 S -> ok score 2 wall 4.9s tick 1201rt
+move 59 W -> ok score 2 wall 4.9s tick 1201rt
+move 60 W -> eat score 3 wall 4.3s tick 1211rt
+move 61 N -> ok score 3 wall 4.6s tick 1403rt
+move 62 N -> eat score 4 wall 4.8s tick 1211rt
+move 63 N -> eat score 5 wall 6.3s tick 2463rt
+move 64 N -> dead score 5 wall 4.3s tick 1403rt
+game over, restarting
+PORT TIMING:
+  HX.sel changes [125320] near STB 125256-125288
+  HY.sel changes [125326] near STB 125256-125288
+  TX.sel changes [125320] near STB 125256-125288
+  TY.sel changes [125327] near STB 125256-125288
+  SX.sel changes [125323] near STB 125256-125288
+  TY.nRST changes [124642] during clock 113323-124865
+move 65 E -> ok score 0 wall 10.0s tick 1255rt
+move 66 N -> ok score 0 wall 5.5s tick 1890rt
+move 67 W -> ok score 0 wall 4.7s tick 1201rt
+move 68 S -> ok score 0 wall 4.4s tick 1201rt
+move 69 S -> eat score 1 wall 4.4s tick 1211rt
+move 70 E -> eat score 2 wall 5.1s tick 1928rt
+move 71 S -> ok score 2 wall 3.8s tick 1403rt
+move 72 W -> ok score 2 wall 4.4s tick 1201rt
+move 73 W -> ok score 2 wall 3.8s tick 1211rt
+move 74 W -> eat score 3 wall 3.4s tick 1211rt
+move 75 N -> eat score 4 wall 3.9s tick 1403rt
+move 76 E -> ok score 4 wall 6.3s tick 2453rt
+move 77 N -> ok score 4 wall 4.4s tick 1201rt
+move 78 N -> ok score 4 wall 4.1s tick 1211rt
+move 79 E -> ok score 4 wall 4.3s tick 1201rt
+move 80 E -> eat score 5 wall 3.3s tick 1211rt
+move 81 S -> ok score 5 wall 3.9s tick 1403rt
+move 82 W -> ok score 5 wall 3.9s tick 1201rt
+move 83 S -> ok score 5 wall 4.1s tick 1201rt
+move 84 S -> ok score 5 wall 3.9s tick 1211rt
+move 85 W -> ok score 5 wall 4.5s tick 1201rt
+move 86 W -> ok score 5 wall 3.9s tick 1211rt
+move 87 N -> ok score 5 wall 4.2s tick 1201rt
+move 88 N -> ok score 5 wall 3.7s tick 1211rt
+move 89 N -> eat score 6 wall 4.1s tick 1211rt
+move 90 N -> dead score 6 wall 5.0s tick 1938rt
+game over, restarting
+PORT TIMING:
+  HX.sel changes [176797] near STB 176733-176765
+  HY.sel changes [176803] near STB 176733-176765
+  TX.sel changes [176797] near STB 176733-176765
+  TY.sel changes [176804] near STB 176733-176765
+  SX.sel changes [176800] near STB 176733-176765
+  TY.nRST changes [176119] during clock 164800-176342
+move 91 E -> ok score 0 wall 9.3s tick 1255rt
+move 92 S -> ok score 0 wall 5.4s tick 1890rt
+move 93 W -> eat score 1 wall 4.3s tick 1201rt
+move 94 N -> ok score 1 wall 5.0s tick 1928rt
+move 95 W -> ok score 1 wall 3.9s tick 1630rt
+move 96 W -> ok score 1 wall 3.7s tick 1211rt
+move 97 N -> ok score 1 wall 4.0s tick 1201rt
+move 98 E -> eat score 2 wall 4.5s tick 1201rt
+move 99 E -> eat score 3 wall 3.8s tick 1413rt
+move 100 E -> ok score 3 wall 3.6s tick 1413rt
+move 101 S -> eat score 4 wall 4.2s tick 1201rt
+move 102 S -> ok score 4 wall 3.7s tick 1413rt
+move 103 W -> ok score 4 wall 3.8s tick 1201rt
+move 104 W -> ok score 4 wall 3.7s tick 1211rt
+move 105 S -> eat score 5 wall 4.5s tick 1201rt
+move 106 E -> eat score 6 wall 5.7s tick 1928rt
+move 107 E -> ok score 6 wall 4.4s tick 1938rt
+move 108 S -> dead score 6 wall 3.7s tick 1201rt
+game over, restarting
+PORT TIMING:
+  HX.sel changes [217282] near STB 217218-217250
+  HY.sel changes [217288] near STB 217218-217250
+  TX.sel changes [217282] near STB 217218-217250
+  TY.sel changes [217289] near STB 217218-217250
+  SX.sel changes [217285] near STB 217218-217250
+move 109 E -> ok score 0 wall 8.5s tick 1255rt
+move 110 S -> ok score 0 wall 5.2s tick 1890rt
+move 111 W -> eat score 1 wall 4.3s tick 1201rt
+move 112 N -> ok score 1 wall 5.1s tick 1928rt
+move 113 W -> ok score 1 wall 4.4s tick 1630rt
+move 114 N -> eat score 2 wall 4.3s tick 1201rt
+move 115 W -> ok score 2 wall 4.5s tick 1403rt
+move 116 S -> ok score 2 wall 4.5s tick 1201rt
+move 117 S -> ok score 2 wall 4.1s tick 1211rt
+move 118 E -> ok score 2 wall 4.4s tick 1201rt
+move 119 S -> ok score 2 wall 4.3s tick 1201rt
+move 120 W -> eat score 3 wall 4.9s tick 1201rt
+errors 0 games 4 burnouts []
