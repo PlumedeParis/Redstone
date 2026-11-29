@@ -1,1 +1,65 @@
-drum copies {'TK1': 7, 'TK2': 6, 'SD': 6, 'RD': 9}
+drum copies {'TK1': 7, 'TK2': 7, 'SD': 6, 'RD': 9}
+RS loop estimate: worst ('RSTM', 24)
+built 1129064 blocks 60.4 s; controller width 886
+move 1 E -> ok score 0 wall 11.3s tick 1782rt
+move 2 S -> ok score 0 wall 8.9s tick 3234rt
+move 3 W -> eat score 1 wall 7.5s tick 2158rt
+move 4 S -> ok score 1 wall 8.0s tick 2526rt
+move 5 S -> ok score 1 wall 6.7s tick 2168rt
+move 6 E -> ok score 1 wall 7.3s tick 2158rt
+move 7 E -> eat score 2 wall 6.2s tick 2168rt
+move 8 N -> ok score 2 wall 8.5s tick 3584rt
+move 9 N -> ok score 2 wall 7.7s tick 2168rt
+move 10 E -> ok score 2 wall 8.0s tick 2158rt
+move 11 E -> ok score 2 wall 6.8s tick 2158rt
+move 12 N -> ok score 2 wall 6.8s tick 2158rt
+move 13 E -> ok score 2 wall 8.2s tick 2158rt
+move 14 E -> ok score 2 wall 6.6s tick 2168rt
+move 15 E -> ok score 2 wall 6.4s tick 2168rt
+move 16 N -> ok score 2 wall 6.6s tick 2158rt
+move 17 N -> ok score 2 wall 8.0s tick 2168rt
+move 18 N -> ok score 2 wall 7.5s tick 2168rt
+move 19 N -> ok score 2 wall 7.1s tick 2168rt
+move 20 N -> eat score 3 wall 7.3s tick 2168rt
+move 21 E -> eat score 4 wall 8.4s tick 2526rt
+move 22 S -> ok score 4 wall 7.3s tick 2526rt
+move 23 S -> ok score 4 wall 7.9s tick 2168rt
+move 24 E -> ok score 4 wall 7.1s tick 2158rt
+move 25 N -> eat score 5 wall 6.9s tick 2158rt
+move 26 N -> ok score 5 wall 7.9s tick 2536rt
+move 27 E -> dead score 5 wall 7.3s tick 2158rt
+game over, restarting
+move 28 E -> ok score 0 wall 16.4s tick 1782rt
+move 29 S -> ok score 0 wall 8.1s tick 3234rt
+move 30 W -> eat score 1 wall 7.0s tick 2158rt
+move 31 S -> ok score 1 wall 7.9s tick 2526rt
+move 32 E -> ok score 1 wall 7.0s tick 2158rt
+move 33 S -> ok score 1 wall 6.7s tick 2158rt
+move 34 S -> ok score 1 wall 7.0s tick 2168rt
+move 35 E -> ok score 1 wall 7.3s tick 2158rt
+move 36 N -> eat score 2 wall 6.9s tick 2158rt
+move 37 N -> ok score 2 wall 7.4s tick 2536rt
+move 38 N -> ok score 2 wall 6.9s tick 2168rt
+move 39 E -> ok score 2 wall 7.5s tick 2158rt
+move 40 E -> ok score 2 wall 6.3s tick 2168rt
+move 41 N -> ok score 2 wall 6.7s tick 2158rt
+move 42 N -> ok score 2 wall 7.1s tick 2168rt
+move 43 N -> ok score 2 wall 6.7s tick 2168rt
+move 44 N -> ok score 2 wall 7.0s tick 2168rt
+move 45 E -> ok score 2 wall 7.2s tick 2158rt
+move 46 N -> ok score 2 wall 7.1s tick 2158rt
+move 47 E -> ok score 2 wall 7.4s tick 2158rt
+move 48 E -> ok score 2 wall 6.4s tick 2168rt
+move 49 E -> eat score 3 wall 6.1s tick 2168rt
+move 50 E -> eat score 4 wall 6.7s tick 2536rt
+move 51 S -> ok score 4 wall 6.9s tick 2526rt
+move 52 W -> ok score 4 wall 7.4s tick 2158rt
+move 53 W -> ok score 4 wall 6.9s tick 2168rt
+move 54 W -> ok score 4 wall 6.8s tick 2168rt
+move 55 W -> ok score 4 wall 6.2s tick 2168rt
+move 56 W -> ok score 4 wall 6.4s tick 2168rt
+move 57 W -> ok score 4 wall 6.4s tick 2168rt
+move 58 W -> ok score 4 wall 6.7s tick 2168rt
+move 59 W -> ok score 4 wall 6.8s tick 2168rt
+move 60 W -> ok score 4 wall 6.4s tick 2168rt
+errors 0 games 1 wins 0 burnouts []

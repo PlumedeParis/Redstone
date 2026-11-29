@@ -30,8 +30,8 @@ It uses no command blocks, commands, datapacks, mods or plugins. Every block is 
 
 ## Before you open the world: settings
 
-The machine is about 920 × 750 blocks (most of it is the controller, buried under the board).
-Redstone only runs in chunks within your **simulation distance**. The farthest wire is 30 chunks from the spawn platform, so set:
+The machine is about 890 × 800 blocks (most of it is the controller, buried under the board).
+Redstone only runs in chunks within your **simulation distance**. The farthest wire is 29 chunks from the spawn platform, so set:
 
 * **Options → Video Settings → Render Distance: 32**
 * **Options → Video Settings → Simulation Distance: 32**
@@ -81,7 +81,7 @@ The five stone buttons are on the platform floor, laid out like arrow keys from 
 
 ### Speed (read this)
 
-The machine is built for reliability first, as agreed. One step takes about **175 seconds** at the normal 20 game ticks per second. The step after you eat takes longer, because the food scanner searches for an empty cell. Each search attempt takes about 30 s, and each occupied cell it lands on adds about 100 s more. Late in a game, when most cells are occupied, placing one food can take many minutes. Filling the whole board takes thousands of steps, so a full win in real time takes days.
+The machine is built for reliability first, as agreed. One step takes about **3.6 minutes (≈2,160 redstone ticks)** at the normal 20 game ticks per second. The step after you eat takes longer, because the food scanner searches for an empty cell. Each search attempt takes about 30 s, and each occupied cell it lands on adds about 100 s more. Late in a game, when most cells are occupied, placing one food can take many minutes. Filling the whole board takes thousands of steps, so a full win in real time takes days.
 
 If you want it faster in your own copy, you can raise the game tick rate. This does not change the machine:
 1. Open the world to LAN with cheats on.
@@ -122,19 +122,24 @@ The redstone runs identically at any tick rate; it just gets there sooner. (The 
 
 ## Verification
 
-* **Simulator**: a block-level redstone simulator (`sim.py`, game-tick accurate: repeaters, locking, torches, dust shapes, comparators) runs the complete machine (`test_full.py`). It compares the board and score after every step with a reference Snake.
-  * 12×12: 60 steps with eats, 0 errors.
-  * 4×4 (same design, smaller board): hundreds of steps over many games, including deaths, reverse-press rejection, restarts mid-game, and **4 complete wins** (board filled, score 13 = 4·4−3, WIN lit).
-  * A timing checker verifies setup and hold margins on every strobe and clock edge.
-* **Real Minecraft**: the exported world runs on a **Paper 1.21.11** server with the vanilla redstone implementation (`test_paper_full.py`). The server and the simulator run in lock-step with `/tick step`, and every block of the machine is compared.
-  * The 4×4 machine matched **block for block (0 mismatches)** through restart and multiple steps with button presses.
-  * The 12×12 world was loaded and checked the same way (see *Known limitations* for what was not done).
+* **Simulator**: a block-level redstone simulator (`sim.py`, game-tick accurate: repeaters, locking, torches, dust shapes, comparators) runs the complete machine (`test_full.py`). It compares the board and score after every step with a reference Snake, and also runs:
+  * a timing checker (data and select stable around every write strobe; register inputs stable around every clock; no overlapping clock phases);
+  * a ringing detector.
+
+  Results on the final design:
+  * **12×12**: 60 steps with eats, a crash and a restart; 0 errors, 0 timing warnings. Earlier revisions ran 80 steps clean.
+  * **4×4** (same design, smaller board), random play: 200 steps, 6 games, including **a natural win**; 0 errors.
+  * **4×4** following a Hamiltonian cycle: **repeated complete wins** (board filled, score 13 = 4·4−3, WIN lit, GAME OVER dark), each followed by a working restart.
+  * **4×4 press-timing stress test**: buttons pressed at random moments around the instant the direction is latched; 150 steps, 68 games, 0 errors.
+* **Real Minecraft**: the exported world runs on a **Paper 1.21.11** server with the vanilla redstone implementation (`test_paper_full.py`). The server and the simulator run in lock-step with `/tick step`, with identical button presses, and every block of the machine is compared.
+  * The 4×4 machine matched **block for block (0 mismatches)** through restart, moves, presses and a crash into the wall.
+  * The 12×12 machine (the delivered design) matched block for block through restart and 5 moves with button presses.
   * Commands were used only by the test harness to step time and simulate button presses. The delivered world has none.
 * **The delivered save was read back** and compared with the simulator: identical, with no pending scheduled ticks.
 
 ## Known limitations
 
-* **Slow**: about 3 minutes per step at 20 TPS (see *Speed*). A complete win is theoretically reachable and verified on the 4×4 build, but takes days in real time on 12×12.
+* **Slow**: about 3.6 minutes per step at 20 TPS (see *Speed*). A complete win is theoretically reachable and verified on the 4×4 build, but takes days in real time on 12×12.
 * **Needs render and simulation distance 32** and staying on the platform, because the machine is wider than a smaller simulation distance covers.
 * **Food placement is deterministic**: a pseudo-random scanner, not true randomness. It walks the board diagonally one cell per step and takes the first empty cell. Food positions repeat for identical play.
 * **Input timing**:

@@ -101,6 +101,10 @@ def build(N, Lr=260, display=False, with_score=True):
     pf = platform_ctl.Platform().build(w)
     w.platform = pf
     ga.build(w, art.Frame(oy=GA.OY))
+    loops = ga.rs_loops()
+    worst = max(loops.items(), key=lambda kv: kv[1])
+    print('RS loop estimate: worst', worst)
+    if worst[1] > 28: raise RuntimeError(f'RS latch loops too long: {sorted(loops.items(), key=lambda kv: -kv[1])[:5]}')
     bad = ga.check_interface(w)
     if bad:
         for b in bad[:20]: print('INTERFACE', b)

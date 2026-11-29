@@ -1,20 +1,20 @@
 # Bill of materials (12x12 machine)
 
-Total blocks: **1,127,200** (every one is a vanilla block; no command blocks).
+Total blocks: **1,161,896** (every one is a vanilla block; no command blocks).
 
 | block | count |
 |---|---:|
-| smooth_stone | 823,098 |
-| redstone_wire | 127,101 |
-| stone | 101,885 |
-| repeater | 26,302 |
+| smooth_stone | 845,533 |
+| redstone_wire | 132,953 |
+| stone | 106,715 |
+| repeater | 27,681 |
 | redstone_lamp | 14,390 |
 | glass | 11,027 |
-| redstone_wall_torch | 6,122 |
-| lime_concrete | 4,642 |
-| redstone_torch | 4,169 |
+| redstone_wall_torch | 6,154 |
+| lime_concrete | 4,744 |
+| redstone_torch | 4,206 |
 | black_concrete | 2,592 |
-| white_concrete | 2,436 |
+| white_concrete | 2,465 |
 | gray_concrete | 2,128 |
 | comparator | 527 |
 | white_stained_glass | 404 |
@@ -42,18 +42,18 @@ Total blocks: **1,127,200** (every one is a vanilla block; no command blocks).
 | white_concrete | 1,296 |
 | comparator | 432 |
 
-### controller (underground gate array) (822,225 blocks)
+### controller (underground gate array) (856,921 blocks)
 
 | block | count |
 |---|---:|
-| smooth_stone | 687,344 |
-| redstone_wire | 67,830 |
-| stone | 52,394 |
-| repeater | 12,481 |
-| lime_concrete | 960 |
-| redstone_torch | 450 |
-| redstone_wall_torch | 363 |
-| white_concrete | 292 |
+| smooth_stone | 709,779 |
+| redstone_wire | 73,682 |
+| stone | 57,224 |
+| repeater | 13,860 |
+| lime_concrete | 1,062 |
+| redstone_torch | 487 |
+| redstone_wall_torch | 395 |
+| white_concrete | 321 |
 | red_concrete | 100 |
 | glass | 11 |
 

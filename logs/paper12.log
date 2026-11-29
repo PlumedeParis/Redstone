@@ -1,15 +1,18 @@
-drum copies {'TK1': 7, 'TK2': 6, 'SD': 6, 'RD': 9}
-built + settled 1127200 blocks 50 s
-server up 80 s
+drum copies {'TK1': 7, 'TK2': 7, 'SD': 6, 'RD': 9}
+RS loop estimate: worst ('RSTM', 24)
+built + settled 1161896 blocks 56 s
+server up 78 s
 Set the target tick rate to 200.0 per second
 [initial] mismatches: 0
 [move 0 start+300] mismatches: 0
-move 0 dir N gt 3840 wall 134
+move 0 dir N gt 3900 wall 128
 [move 1 start+300] mismatches: 0
-move 1 dir N gt 9740 wall 189
+move 1 dir N gt 10680 wall 180
 [move 2 start+300] mismatches: 0
-move 2 dir N gt 13560 wall 232
+move 2 dir N gt 15320 wall 220
 [move 3 start+300] mismatches: 0
-move 3 dir E gt 17400 wall 276
+move 3 dir E gt 19960 wall 259
+[move 4 start+300] mismatches: 0
+move 4 dir N gt 24600 wall 298
 [final] mismatches: 0
 TOTAL mismatches 0

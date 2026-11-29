@@ -1,7 +1,8 @@
-drum copies {'TK1': 7, 'TK2': 6, 'SD': 6, 'RD': 9}
-settled 1127200 blocks 50 s
+drum copies {'TK1': 7, 'TK2': 7, 'SD': 6, 'RD': 9}
+RS loop estimate: worst ('RSTM', 24)
+settled 1161896 blocks 55 s
 readback mismatches 0 pending ticks in save 0
-zip /home/user/Redstone/deliverables/RedstoneSnake_12x12.zip 1.7 MB
-{'N': 12, 'blocks': 1127200, 'bbox_x': (-390, 530), 'bbox_y': (51, 115), 'bbox_z': (-146, 600), 'spawn': (60, 115, 268), 'max_chunk_distance_from_spawn': 30, 'buttons_world': {'BN': [60, 115, 260], 'BW': [58, 115, 262], 'BS': [60, 115, 264], 'BE': [62, 115, 262], 'BR': [66, 115, 268]}}
+zip /home/user/Redstone/deliverables/RedstoneSnake_12x12.zip 1.8 MB
+{'N': 12, 'blocks': 1161896, 'bbox_x': (-373, 520), 'bbox_y': (51, 115), 'bbox_z': (-146, 654), 'spawn': (60, 115, 268), 'max_chunk_distance_from_spawn': 29, 'buttons_world': {'BN': [60, 115, 260], 'BW': [58, 115, 262], 'BS': [60, 115, 264], 'BE': [62, 115, 262], 'BR': [66, 115, 268]}}
 bom written
-done 65 s
+done 70 s

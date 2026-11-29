@@ -1,0 +1,222 @@
+drum copies {'TK1': 7, 'TK2': 7, 'SD': 6, 'RD': 9}
+RS loop estimate: worst ('RSTM', 23)
+built 1029183 blocks 34.0 s; controller width 895
+move 1 used E (cands ['E', 'S']) score 0 tick 3340rt
+move 2 used S (cands ['E', 'S', 'N']) score 0 tick 2025rt
+move 3 used S (cands ['S', 'N', 'W']) score 0 tick 2087rt
+move 4 used W (cands ['S', 'W']) score 0 tick 2186rt
+game over (legit, candidates ['W', 'S', 'N'] ['ok', 'dead', 'eat'] )
+move 5 used E (cands ['E', 'W']) score 0 tick 3277rt
+game over (legit, candidates ['E', 'W'] ['dead', 'dead'] )
+move 6 used E (cands ['E', 'N']) score 0 tick 3361rt
+move 7 used N (cands ['E', 'N']) score 0 tick 2139rt
+game over (legit, candidates ['N', 'E', 'S'] ['dead', 'dead', 'dead'] )
+move 8 used E (cands ['E', 'N']) score 0 tick 3350rt
+move 9 used N (cands ['E', 'N', 'S']) score 0 tick 2203rt
+game over (legit, candidates ['N', 'S', 'E'] ['dead', 'dead', 'dead'] )
+move 10 used E (cands ['E']) score 0 tick 3368rt
+game over (legit, candidates ['E', 'S'] ['dead', 'ok'] )
+move 11 used E (cands ['E']) score 0 tick 3257rt
+game over (legit, candidates ['E'] ['dead'] )
+move 12 used E (cands ['E']) score 0 tick 3246rt
+game over (legit, candidates ['E', 'W'] ['dead', 'dead'] )
+move 13 used E (cands ['E', 'S']) score 0 tick 3372rt
+move 14 used S (cands ['E', 'S']) score 0 tick 2088rt
+move 15 used S (cands ['S', 'E']) score 0 tick 2187rt
+game over (legit, candidates ['S', 'E'] ['dead', 'dead'] )
+move 16 used E (cands ['E']) score 0 tick 3271rt
+game over (legit, candidates ['E'] ['dead'] )
+move 17 used E (cands ['E', 'S']) score 0 tick 3312rt
+move 18 used S (cands ['E', 'S', 'W']) score 0 tick 2056rt
+move 19 used W (cands ['S', 'W', 'E']) score 1 tick 3513rt
+move 20 used W (cands ['W', 'E']) score 1 tick 2168rt
+move 21 used W (cands ['W', 'S']) score 1 tick 2131rt
+move 22 used S (cands ['W', 'S', 'E']) score 1 tick 2001rt
+move 23 used E (cands ['S', 'E', 'N']) score 1 tick 2189rt
+move 24 used N (cands ['E', 'N']) score 1 tick 2659rt
+move 25 used N (cands ['N', 'E']) score 1 tick 2077rt
+move 26 used E (cands ['N', 'E', 'W']) score 1 tick 2030rt
+move 27 used E (cands ['E', 'W']) score 1 tick 2172rt
+game over (legit, candidates ['E', 'S'] ['dead', 'ok'] )
+move 28 used E (cands ['E', 'W']) score 0 tick 3366rt
+game over (legit, candidates ['E', 'W'] ['dead', 'dead'] )
+move 29 used E (cands ['E', 'S']) score 0 tick 3326rt
+move 30 used S (cands ['E', 'S', 'W']) score 0 tick 2018rt
+move 31 used W (cands ['S', 'W', 'E']) score 1 tick 3461rt
+move 32 used W (cands ['W', 'E', 'S']) score 1 tick 2127rt
+move 33 used S (cands ['W', 'S', 'N']) score 1 tick 1995rt
+game over (legit, candidates ['S', 'N'] ['dead', 'dead'] )
+move 34 used E (cands ['E', 'S']) score 0 tick 3346rt
+move 35 used S (cands ['E', 'S']) score 0 tick 2178rt
+move 36 used S (cands ['S', 'E']) score 0 tick 2164rt
+game over (legit, candidates ['S', 'E'] ['dead', 'dead'] )
+move 37 used E (cands ['E', 'N']) score 0 tick 3407rt
+move 38 used N (cands ['E', 'N']) score 0 tick 2031rt
+game over (legit, candidates ['N', 'E'] ['dead', 'dead'] )
+move 39 used E (cands ['E']) score 0 tick 3413rt
+game over (legit, candidates ['E'] ['dead'] )
+move 40 used E (cands ['E']) score 0 tick 3378rt
+game over (legit, candidates ['E', 'W'] ['dead', 'dead'] )
+move 41 used E (cands ['E', 'N']) score 0 tick 3342rt
+move 42 used N (cands ['E', 'N', 'S']) score 0 tick 2096rt
+game over (legit, candidates ['N', 'S', 'E'] ['dead', 'dead', 'dead'] )
+move 43 used E (cands ['E']) score 0 tick 3320rt
+game over (legit, candidates ['E', 'S'] ['dead', 'ok'] )
+move 44 used E (cands ['E', 'N']) score 0 tick 3324rt
+move 45 used N (cands ['E', 'N']) score 0 tick 2093rt
+game over (legit, candidates ['N', 'S'] ['dead', 'dead'] )
+move 46 used E (cands ['E']) score 0 tick 3343rt
+game over (legit, candidates ['E', 'N'] ['dead', 'ok'] )
+move 47 used E (cands ['E', 'S']) score 0 tick 3309rt
+move 48 used S (cands ['E', 'S']) score 0 tick 2180rt
+move 49 used S (cands ['S', 'N']) score 0 tick 2194rt
+game over (legit, candidates ['S', 'N'] ['dead', 'dead'] )
+move 50 used E (cands ['E', 'S']) score 0 tick 3265rt
+move 51 used S (cands ['E', 'S']) score 0 tick 2054rt
+move 52 used S (cands ['S', 'N']) score 0 tick 2070rt
+game over (legit, candidates ['S', 'N', 'W'] ['dead', 'dead', 'ok'] )
+move 53 used E (cands ['E', 'S']) score 0 tick 3335rt
+move 54 used S (cands ['E', 'S', 'N']) score 0 tick 2178rt
+move 55 used S (cands ['S', 'N', 'E']) score 0 tick 2011rt
+game over (legit, candidates ['S', 'E', 'W'] ['dead', 'dead', 'ok'] )
+move 56 used E (cands ['E', 'S']) score 0 tick 3295rt
+move 57 used S (cands ['E', 'S']) score 0 tick 2148rt
+move 58 used S (cands ['S', 'W']) score 0 tick 2104rt
+move 59 used W (cands ['S', 'W']) score 0 tick 2200rt
+move 60 used W (cands ['W', 'S']) score 0 tick 2102rt
+game over (legit, candidates ['W', 'S'] ['ok', 'dead'] )
+move 61 used E (cands ['E', 'W']) score 0 tick 3205rt
+game over (legit, candidates ['E', 'W', 'S'] ['dead', 'dead', 'ok'] )
+move 62 used E (cands ['E', 'S']) score 0 tick 3409rt
+move 63 used S (cands ['E', 'S', 'N']) score 0 tick 2144rt
+move 64 used S (cands ['S', 'N', 'E']) score 0 tick 2147rt
+game over (legit, candidates ['S', 'E'] ['dead', 'dead'] )
+move 65 used E (cands ['E', 'S']) score 0 tick 3311rt
+move 66 used S (cands ['E', 'S']) score 0 tick 2173rt
+game over (legit, candidates ['S', 'E'] ['ok', 'dead'] )
+move 67 used E (cands ['E']) score 0 tick 3273rt
+game over (legit, candidates ['E', 'N'] ['dead', 'ok'] )
+move 68 used E (cands ['E', 'W']) score 0 tick 3250rt
+game over (legit, candidates ['E', 'W', 'N'] ['dead', 'dead', 'ok'] )
+move 69 used E (cands ['E', 'W']) score 0 tick 3394rt
+game over (legit, candidates ['E', 'W'] ['dead', 'dead'] )
+move 70 used E (cands ['E', 'S']) score 0 tick 3331rt
+move 71 used S (cands ['E', 'S']) score 0 tick 2041rt
+game over (legit, candidates ['S', 'E', 'W'] ['ok', 'dead', 'eat'] )
+move 72 used E (cands ['E']) score 0 tick 3209rt
+game over (legit, candidates ['E', 'W'] ['dead', 'dead'] )
+move 73 used E (cands ['E', 'S']) score 0 tick 3250rt
+move 74 used S (cands ['E', 'S']) score 0 tick 2123rt
+game over (legit, candidates ['S', 'E', 'W'] ['ok', 'dead', 'eat'] )
+move 75 used E (cands ['E', 'N']) score 0 tick 3198rt
+move 76 used N (cands ['E', 'N']) score 0 tick 2049rt
+game over (legit, candidates ['N', 'E', 'S'] ['dead', 'dead', 'dead'] )
+move 77 used E (cands ['E', 'W']) score 0 tick 3259rt
+game over (legit, candidates ['E', 'W', 'S'] ['dead', 'dead', 'ok'] )
+move 78 used E (cands ['E']) score 0 tick 3247rt
+game over (legit, candidates ['E', 'N'] ['dead', 'ok'] )
+move 79 used E (cands ['E', 'W']) score 0 tick 3272rt
+game over (legit, candidates ['E', 'W'] ['dead', 'dead'] )
+move 80 used E (cands ['E', 'W']) score 0 tick 3318rt
+game over (legit, candidates ['E', 'W', 'S'] ['dead', 'dead', 'ok'] )
+move 81 used E (cands ['E', 'N']) score 0 tick 3363rt
+move 82 used N (cands ['E', 'N', 'S']) score 0 tick 2206rt
+game over (legit, candidates ['N', 'S', 'E'] ['dead', 'dead', 'dead'] )
+move 83 used E (cands ['E', 'W']) score 0 tick 3210rt
+game over (legit, candidates ['E', 'W'] ['dead', 'dead'] )
+move 84 used E (cands ['E', 'N']) score 0 tick 3366rt
+move 85 used N (cands ['E', 'N', 'S']) score 0 tick 2038rt
+game over (legit, candidates ['N', 'S', 'E'] ['dead', 'dead', 'dead'] )
+move 86 used E (cands ['E', 'W']) score 0 tick 3283rt
+game over (legit, candidates ['E', 'W'] ['dead', 'dead'] )
+move 87 used E (cands ['E', 'N']) score 0 tick 3409rt
+move 88 used N (cands ['E', 'N']) score 0 tick 2084rt
+game over (legit, candidates ['N', 'E'] ['dead', 'dead'] )
+move 89 used E (cands ['E', 'S']) score 0 tick 3407rt
+move 90 used S (cands ['E', 'S']) score 0 tick 2189rt
+game over (legit, candidates ['S', 'E', 'N'] ['ok', 'dead', 'dead'] )
+move 91 used E (cands ['E']) score 0 tick 3206rt
+game over (legit, candidates ['E', 'N'] ['dead', 'ok'] )
+move 92 used E (cands ['E', 'W']) score 0 tick 3320rt
+game over (legit, candidates ['E', 'W', 'S'] ['dead', 'dead', 'ok'] )
+move 93 used E (cands ['E']) score 0 tick 3318rt
+game over (legit, candidates ['E', 'S'] ['dead', 'ok'] )
+move 94 used E (cands ['E', 'W']) score 0 tick 3198rt
+game over (legit, candidates ['E', 'W'] ['dead', 'dead'] )
+move 95 used E (cands ['E', 'N']) score 0 tick 3388rt
+move 96 used N (cands ['E', 'N']) score 0 tick 2078rt
+game over (legit, candidates ['N', 'E', 'W'] ['dead', 'dead', 'ok'] )
+move 97 used E (cands ['E', 'W']) score 0 tick 3400rt
+game over (legit, candidates ['E', 'W', 'S'] ['dead', 'dead', 'ok'] )
+move 98 used E (cands ['E']) score 0 tick 3203rt
+game over (legit, candidates ['E', 'W'] ['dead', 'dead'] )
+move 99 used E (cands ['E', 'N']) score 0 tick 3213rt
+move 100 used N (cands ['E', 'N', 'S']) score 0 tick 2114rt
+game over (legit, candidates ['N', 'S'] ['dead', 'dead'] )
+move 101 used E (cands ['E', 'S']) score 0 tick 3334rt
+move 102 used S (cands ['E', 'S', 'W']) score 0 tick 2123rt
+move 103 used W (cands ['S', 'W', 'E']) score 1 tick 3485rt
+move 104 used W (cands ['W', 'E', 'N']) score 1 tick 2028rt
+move 105 used N (cands ['W', 'N', 'S']) score 1 tick 2208rt
+move 106 used N (cands ['N', 'S', 'E']) score 2 tick 2528rt
+move 107 used E (cands ['N', 'E']) score 2 tick 2085rt
+game over (legit, candidates ['E', 'N', 'W'] ['ok', 'dead', 'dead'] )
+move 108 used E (cands ['E', 'N']) score 0 tick 3284rt
+move 109 used N (cands ['E', 'N', 'S']) score 0 tick 2104rt
+game over (legit, candidates ['N', 'S', 'E'] ['dead', 'dead', 'dead'] )
+move 110 used E (cands ['E', 'S']) score 0 tick 3221rt
+move 111 used S (cands ['E', 'S']) score 0 tick 2049rt
+move 112 used S (cands ['S', 'N']) score 0 tick 2036rt
+game over (legit, candidates ['S', 'N'] ['dead', 'dead'] )
+move 113 used E (cands ['E']) score 0 tick 3278rt
+game over (legit, candidates ['E', 'W'] ['dead', 'dead'] )
+move 114 used E (cands ['E']) score 0 tick 3288rt
+game over (legit, candidates ['E', 'W'] ['dead', 'dead'] )
+move 115 used E (cands ['E', 'W']) score 0 tick 3317rt
+game over (legit, candidates ['E', 'W', 'S'] ['dead', 'dead', 'ok'] )
+move 116 used E (cands ['E']) score 0 tick 3248rt
+game over (legit, candidates ['E'] ['dead'] )
+move 117 used E (cands ['E', 'W']) score 0 tick 3396rt
+game over (legit, candidates ['E', 'W', 'S'] ['dead', 'dead', 'ok'] )
+move 118 used E (cands ['E', 'S']) score 0 tick 3344rt
+move 119 used S (cands ['E', 'S']) score 0 tick 2159rt
+game over (legit, candidates ['S', 'E'] ['ok', 'dead'] )
+move 120 used E (cands ['E', 'N']) score 0 tick 3398rt
+move 121 used N (cands ['E', 'N', 'W']) score 0 tick 2044rt
+move 122 used W (cands ['N', 'W', 'S']) score 0 tick 2125rt
+move 123 used S (cands ['W', 'S', 'E']) score 0 tick 2126rt
+move 124 used E (cands ['S', 'E']) score 0 tick 2133rt
+move 125 used S (cands ['E', 'S', 'N']) score 0 tick 2055rt
+move 126 used S (cands ['S', 'N']) score 0 tick 2075rt
+game over (legit, candidates ['S', 'N'] ['dead', 'dead'] )
+move 127 used E (cands ['E']) score 0 tick 3211rt
+game over (legit, candidates ['E', 'N'] ['dead', 'ok'] )
+move 128 used E (cands ['E', 'S']) score 0 tick 3268rt
+move 129 used S (cands ['E', 'S', 'W']) score 0 tick 2040rt
+move 130 used W (cands ['S', 'W', 'N']) score 1 tick 3429rt
+move 131 used N (cands ['W', 'N']) score 1 tick 2733rt
+move 132 used N (cands ['N', 'W']) score 1 tick 2037rt
+move 133 used W (cands ['N', 'W', 'S']) score 2 tick 2400rt
+move 134 used S (cands ['W', 'S', 'E']) score 2 tick 1991rt
+game over (legit, candidates ['S', 'E', 'W'] ['ok', 'dead', 'ok'] )
+move 135 used E (cands ['E', 'S']) score 0 tick 3292rt
+move 136 used S (cands ['E', 'S']) score 0 tick 2130rt
+move 137 used S (cands ['S', 'E']) score 0 tick 2151rt
+game over (legit, candidates ['S', 'E'] ['dead', 'dead'] )
+move 138 used E (cands ['E', 'W']) score 0 tick 3212rt
+game over (legit, candidates ['E', 'W'] ['dead', 'dead'] )
+move 139 used E (cands ['E', 'W']) score 0 tick 3208rt
+game over (legit, candidates ['E', 'W'] ['dead', 'dead'] )
+move 140 used E (cands ['E', 'W']) score 0 tick 3312rt
+game over (legit, candidates ['E', 'W', 'N'] ['dead', 'dead', 'ok'] )
+move 141 used E (cands ['E', 'S']) score 0 tick 3279rt
+move 142 used S (cands ['E', 'S', 'W']) score 0 tick 2032rt
+move 143 used W (cands ['S', 'W', 'E']) score 1 tick 3520rt
+move 144 used W (cands ['W', 'E']) score 1 tick 2050rt
+move 145 used W (cands ['W', 'N']) score 1 tick 2170rt
+move 146 used N (cands ['W', 'N']) score 1 tick 2092rt
+move 147 used N (cands ['N', 'E']) score 1 tick 2055rt
+move 148 used E (cands ['N', 'E']) score 2 tick 2535rt
+move 149 used E (cands ['E']) score 3 tick 2435rt
+move 150 used E (cands ['E', 'S']) score 3 tick 2046rt
+errors 0 games 68 burnouts []

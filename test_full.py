@@ -9,6 +9,7 @@ N = int(sys.argv[1]) if len(sys.argv) > 1 else 4
 MOVES = int(sys.argv[2]) if len(sys.argv) > 2 else 10
 SEED = int(sys.argv[3]) if len(sys.argv) > 3 else 1
 TRACE = 'trace' in sys.argv
+LDP = 'ldpress' in sys.argv     # presses at random times around the direction-latch moment
 HAM = 'ham' in sys.argv          # 4x4: follow a Hamiltonian cycle (always wins)
 HAMC = [(0, 1), (1, 1), (2, 1), (2, 2), (1, 2), (0, 2), (0, 3), (1, 3), (2, 3), (3, 3), (3, 2), (3, 1),
         (3, 0), (2, 0), (1, 0), (0, 0)]
@@ -116,7 +117,7 @@ errors = 0; games = 0; wins = 0
 PORT = {k: p for k, p in probes.items()}
 plast = {k: w.on(p) for k, p in PORT.items()}
 pev = []            # (rt, key, value)
-DBG = ['LD', 'DLE', 'DLN', 'DLS', 'DLW', 'DE', 'DN', 'DS', 'DW', 'P1H', 'P2H', 'DLYr', 'DLXr', 'HYM', 'HYP', 'phi1HY', 'phi2HY', 'BUSY', 'RDIR', 'IDLE', 'RUN', 'TK2go', 'ENDany', 'TD0L', 'TD1L', 'TXr', 'TYr', 'P1T', 'P2T', 'SELT', 'selT', 'SRCH', 'OCCL', 'FDMs', 'FDM', 'FSTB', 'STB', 'SUCC', 'START_s', 'START', 'sf1', 'sf2', 'RETRY', 'SELS', 'ndD0', 'selS']
+DBG = ['DLnone', 'NONEL', 'LD2', 'aN', 'aS', 'aE', 'aW', 'aNd', 'aSd', 'aEd', 'aWd', 'W1M', 'W3M', 'R3M', 'stbA', 'stbC', 'RCSTB', 'RR3STB', 'ndO', 'ndD1', 'w1d0', 'ALLM', 'RSTM', 'TK1', 'WIN', 'WINev', 'WINL', 'nWINL', 'INC', 'ENDA', 'LD', 'DLE', 'DLN', 'DLS', 'DLW', 'DE', 'DN', 'DS', 'DW', 'P1H', 'P2H', 'DLYr', 'DLXr', 'HYM', 'HYP', 'phi1HY', 'phi2HY', 'BUSY', 'RDIR', 'IDLE', 'RUN', 'TK2go', 'ENDany', 'TD0L', 'TD1L', 'TXr', 'TYr', 'P1T', 'P2T', 'SELT', 'selT', 'SRCH', 'OCCL', 'FDMs', 'FDM', 'FSTB', 'STB', 'SUCC', 'START_s', 'START', 'sf1', 'sf2', 'RETRY', 'SELS', 'ndD0', 'selS']
 dlast = {n: False for n in DBG}
 dev = []
 allp = []
@@ -188,14 +189,73 @@ def wait_start(maxrt):
 t_last = time.time()
 press('BR'); ref = Ref(); cur = 'E'; nxt = 'E'
 moves = 0
+import copy
+def mhead():
+    xs = [int(n[2:]) for p, n in TOK.items() if n.startswith('HX') and w.on(p)]
+    ys = [int(n[2:]) for p, n in TOK.items() if n.startswith('HY') and w.on(p)]
+    return (xs[0], ys[0]) if len(xs) == 1 and len(ys) == 1 else ('bad', xs, ys)
+if LDP:
+    # each step: press a random direction at START + k (k in 0..220 rt, around the latch
+    # moment).  The press may take effect this step or the next; either is accepted.
+    pend = None
+    recent = []          # directions pressed in the last two steps
+    fresh = True         # first START after a restart: nothing to check yet
+    while moves < MOVES:
+        dt = wait_start(200000)
+        cands = list(dict.fromkeys([cur] + [p for p in recent if p]))
+        if dt is None:
+            outs = []
+            for c in cands:
+                r2 = copy.deepcopy(ref); outs.append(r2.move(c))
+            if 'dead' in outs and (w.on(status['LOSE']) or not w.on(status['RUN'])):
+                print('game over (legit, candidates', cands, outs, ')'); games += 1
+                press('BR'); ref = Ref(); cur = 'E'; recent = []; fresh = True; continue
+            errors += 1; print('UNEXPECTED STOP', cands, outs, mhead())
+            t1 = w.time // 2
+            for e in dev:
+                if e[1][:2] not in ('TX', 'TY', 'SX', 'SY') and e[1] not in ('STB', 'ndD0', 'ndO', 'ndD1'): print('  ', e)
+            break
+        if not fresh:
+            w.run(2 * 20)
+            h = mhead(); used = None
+            for c in cands:
+                r2 = copy.deepcopy(ref); res = r2.move(c)
+                if res != 'dead' and r2.body[0] == h: used = c; ref = r2; break
+            if used is None:
+                errors += 1; print('HEAD MISMATCH', h, 'cands', cands, 'ref head', ref.body[0]); break
+            cur_next = used
+            w.run(2 * 130, hook=phook)
+            got = board(); exp = ref.expected()
+            if got != exp:
+                errors += 1; print('MISMATCH at move', moves); print(show(got)); print('expected'); print(show(exp)); break
+            if score_value() != str(ref.score):
+                errors += 1; print('SCORE MISMATCH', score_value(), ref.score); break
+            moves += 1
+            print(f'move {moves} used {used} (cands {cands}) score {ref.score} tick {dt}rt', flush=True)
+            cur = cur_next
+        fresh = False
+        # press for the coming steps at a random moment near the latch
+        d = rng.choice('NSEW')
+        k = rng.randrange(0, 220)
+        w.run(2 * k)
+        press('B' + d)
+        recent = (recent + [d])[-2:]
+        # the press is accepted against the latched direction; if it lands after this
+        # step's latch, it applies next step; both are candidates at the next START
+    print('errors', errors, 'games', games, 'burnouts', w.burnouts[:3]); sys.exit(0)
 while moves < MOVES:
-    dt = wait_start(12000)
+    dt = wait_start(200000)
     if dt is None and ref.won:
         w.run(2 * 300)
         got = board(); exp = ref.expected(); sv = score_value()
         ok = got == exp and sv == str(ref.score) and on('WINL') and not on('LOSE')
         print('WIN reached:', 'OK' if ok else 'BAD', 'score', sv, 'WINL', on('WINL'), 'LOSE', on('LOSE'))
-        if not ok: errors += 1; print(show(got)); break
+        if not ok:
+            errors += 1; print(show(got))
+            t1 = w.time // 2
+            for e in dev:
+                if e[0] > t1 - 8000 and e[1][:2] not in ('TX', 'TY', 'SX', 'SY', 'HX', 'HY') and e[1] not in ('STB', 'ndD0'): print('  ', e)
+            break
         games += 1; wins += 1
         press('BR'); ref = Ref(); cur = 'E'; nxt = 'E'; continue
     if dt is not None and ref.won:
@@ -222,14 +282,21 @@ while moves < MOVES:
         errors += 1; print('NO START'); break
     if ref.dead:
         errors += 1; print('controller continued after death'); break
-    togg = collections.Counter(e[1] for e in dev[dev_mark[0]:] if not e[1].startswith('PRESS') and e[1][:2] not in ('TX', 'TY', 'SX', 'SY', 'HX', 'HY'))
+    by = collections.defaultdict(list)
+    for e in dev[dev_mark[0]:]:
+        if not e[1].startswith('PRESS') and e[1][:2] not in ('TX', 'TY', 'SX', 'SY', 'HX', 'HY'): by[e[1]].append(e[0])
     dev_mark[0] = len(dev)
-    ring = {k: v for k, v in togg.items() if v > 24}
+    ring = {k: len(ts) for k, ts in by.items() if any(ts[i + 5] - ts[i] < 100 for i in range(len(ts) - 5))}
     if ring:
         errors += 1; print('RINGING', ring); break
     pb = check_ports()
     if pb:
         print('PORT TIMING:', *pb[:6], sep='\n  ')
+        import re as _re
+        tt = [int(x) for x in _re.findall(r'near STB (\d+)-', ' '.join(pb))]
+        for e in dev:
+            if any(abs(e[0] - a) < 160 for a in tt) and e[1][:2] not in ('TX', 'TY', 'SX', 'SY', 'HX', 'HY'):
+                print('    T', e)
     if moves > 0 or games > 0:
         w.run(2 * 150, hook=phook)
         got = board(); exp = ref.expected()

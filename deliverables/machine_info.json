@@ -1,9 +1,9 @@
 {
  "N": 12,
- "blocks": 1127200,
+ "blocks": 1161896,
  "bbox_x": [
-  -390,
-  530
+  -373,
+  520
  ],
  "bbox_y": [
   51,
@@ -11,14 +11,14 @@
  ],
  "bbox_z": [
   -146,
-  600
+  654
  ],
  "spawn": [
   60,
   115,
   268
  ],
- "max_chunk_distance_from_spawn": 30,
+ "max_chunk_distance_from_spawn": 29,
  "buttons_world": {
   "BN": [
    60,

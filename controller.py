@@ -23,7 +23,7 @@ def times(Lr, G=50, U=160, Dl=110, Tr=110):
     write strobe, Tr: hold time after it (lane-length skews inside the controller)."""
     T = {}
     # ---- TK1 ----
-    T['ld'] = 6; T['w1s'] = 70; T['w1stb'] = T['w1s'] + Dl; T['w1r'] = T['w1stb'] + Tr
+    T['ld'] = 6; T['ld2a'] = 126; T['ld2'] = 166; T['w1s'] = 466; T['w1stb'] = T['w1s'] + Dl; T['w1r'] = T['w1stb'] + Tr   # DL settles before W1
     T['p1h'] = T['w1r']; T['p2h'] = T['p1h'] + 50
     T['s1'] = T['p2h'] + 30 + Lr
     T['w3as'] = T['s1'] + U; T['w3astb'] = T['w3as'] + Dl; T['w3ar'] = T['w3astb'] + Tr
@@ -155,9 +155,13 @@ def build(ga, ports, Lr=260, base=40, force_new=()):
     g('aN', [('BNs', '-'), ('DLS', '+')], nor=True)
     g('aS', [('BSs', '-'), ('DLN', '+')], nor=True)
     acc = {'E': 'aE', 'W': 'aW', 'N': 'aN', 'S': 'aS'}
+    # break-before-make: an accepted press clears the old direction at once but sets the
+    # new one 24 rt later, so a sample taken mid-change reads "no direction" (never two)
+    for d in 'ENSW':
+        ga.delay(acc[d] + 'd', acc[d], 24)
     for d in 'ENSW':
         others = [(acc[o], '+') for o in 'ENSW' if o != d]
-        st = [(acc[d], '+')] + ([('RDIR', '+')] if d == 'E' else [])
+        st = [(acc[d] + 'd', '+')] + ([('RDIR', '+')] if d == 'E' else [])
         rr = others + ([('RDIR', '+')] if d != 'E' else [])
         rs('D' + d, st, rr)
     # ---------------- sequencing ----------------
@@ -175,7 +179,12 @@ def build(ga, ports, Lr=260, base=40, force_new=()):
     g('RDIR', [t('RD', 'rfin')])
     R.group('modes')
     # ---------------- direction latch ----------------
-    g('LD', [t('TK1', 'ld'), ('RLD', '+')])
+    # sample the direction register; if the sample caught a press mid-change (no direction
+    # set), sample again 160 rt later
+    g('LD', [t('TK1', 'ld'), ('RLD', '+'), ('LD2', '+')])
+    g('DLnone', [('DLE', '+'), ('DLN', '+'), ('DLS', '+'), ('DLW', '+')], nor=True)
+    dl('NONEL', ('DLnone', '+'), t('TK1', 'ld2a'))
+    g('LD2', [t('TK1', 'ld2', '-'), ('NONEL', '-')], nor=True)
     for d in 'ENSW':
         dl('DL' + d, ('D' + d, '+'), ('LD', '+'))
     R.group('levels')
@@ -185,8 +194,10 @@ def build(ga, ports, Lr=260, base=40, force_new=()):
     R.group('seq')
     # ---------------- status ----------------
     rs('RUN', [t('RD', 'rfin')], [('WALLev', '+'), ('COLLev', '+'), ('BRs', '+'), ('WINev', '+')])
-    rs('LOSE', [('WALLev', '+'), ('COLLev', '+')], [t('RD', 'rfin')])
-    rs('WINL', [('WINev', '+')], [t('RD', 'rfin')])
+    # status latches stay local (short feedback loop); separate gates drive the far panels
+    rs('LOSEq', [('WALLev', '+'), ('COLLev', '+')], [t('RD', 'rfin')])
+    rs('WINLq', [('WINev', '+')], [t('RD', 'rfin')])
+    g('LOSE', [('LOSEq', '+')]); g('WINL', [('WINLq', '+')])
     rs('FN', [t('RD', 'rfin'), ('ENDA', '+')], [('SUCC', '+')])
     # ---------------- head phase ----------------
     R.group('samp')

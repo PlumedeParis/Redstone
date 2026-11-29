@@ -845,6 +845,23 @@ class UnderGA(GateArray2D):
                     cont.add((u, -1, r)); cont.add((u, -2, r))
         self._own = own; self._cont = cont
 
+    def rs_loops(self):
+        """estimated feedback-loop delay (rt) of every RS latch: lane repeaters both ways,
+        column repeaters of both gadgets, ~4 rt per gate"""
+        out = {}
+        for q in getattr(self, 'rslist', []):
+            gq = self.nets[q].producer; nq = [g for g in self.gads if g.out == 'n' + q or g.label == 'n' + q]
+            if not nq: continue
+            gn = nq[0]
+            d = 8
+            for (a, b) in ((q, gn), (gn.out, gq)):
+                us = [u for (n, u, p, t) in self.in_taps(b) if n == a]
+                d += max(self.lane_delay(a, u) for u in us)
+            for g in (gq, gn):
+                va, vb = self.vspan(g); d += (vb - va) // (MAXRUN + 1)
+            out[q] = d
+        return out
+
     def check_interface(self, w):
         """plant-level tower/stair cells: foreign components next to them (other than the
         intended plant contact) and solid blocks above tower torches"""
