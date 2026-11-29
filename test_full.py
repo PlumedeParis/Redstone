@@ -39,6 +39,7 @@ def hook(wd):
             last[k] = v; events.append((wd.time // 2, k, v))
 
 def press(b, rt=10):
+    dev.append((w.time // 2, 'PRESS ' + b, True))
     w.press(IN[b]); w.run(2 * rt, hook=hook if TRACE else None)
 
 def run_until(cond, maxrt, step=4):
@@ -115,7 +116,7 @@ errors = 0; games = 0; wins = 0
 PORT = {k: p for k, p in probes.items()}
 plast = {k: w.on(p) for k, p in PORT.items()}
 pev = []            # (rt, key, value)
-DBG = ['TD0L', 'TD1L', 'TXr', 'TYr', 'P1T', 'P2T', 'SELT', 'selT', 'SRCH', 'OCCL', 'FDMs', 'FDM', 'FSTB', 'STB', 'SUCC', 'START_s', 'START', 'sf1', 'sf2', 'RETRY', 'SELS', 'ndD0', 'selS']
+DBG = ['LD', 'DLE', 'DLN', 'DLS', 'DLW', 'DE', 'DN', 'DS', 'DW', 'P1H', 'P2H', 'DLYr', 'DLXr', 'HYM', 'HYP', 'phi1HY', 'phi2HY', 'BUSY', 'RDIR', 'IDLE', 'RUN', 'TK2go', 'ENDany', 'TD0L', 'TD1L', 'TXr', 'TYr', 'P1T', 'P2T', 'SELT', 'selT', 'SRCH', 'OCCL', 'FDMs', 'FDM', 'FSTB', 'STB', 'SUCC', 'START_s', 'START', 'sf1', 'sf2', 'RETRY', 'SELS', 'ndD0', 'selS']
 dlast = {n: False for n in DBG}
 dev = []
 allp = []
@@ -172,6 +173,8 @@ def check_ports():
     pev.clear()
     return bad
 start_seen = [False]
+dev_mark = [0]
+import collections
 def edge(wd):
     v = wd.on(pos['START'])
     r = v and not start_seen[0]; start_seen[0] = v
@@ -203,6 +206,12 @@ while moves < MOVES:
                 errors += 1; print('UNEXPECTED STOP'); print(show(board()))
                 print({n: int(on(n)) for n in ('O1L', 'C3L', 'EATL', 'WALLL', 'TD0L', 'TD1L', 'LOSE', 'RUN', 'FN') if n in pos})
                 print('ref body', list(ref.body), 'food', ref.food, 'last move', cur)
+                t1 = w.time // 2
+                cnt = {}
+                for e in dev:
+                    if e[1][:2] in ('TX', 'TY', 'SX', 'SY') or e[1] in ('STB', 'ndD0'): continue
+                    cnt[e[1]] = cnt.get(e[1], 0) + 1
+                    if e[0] > t1 - 20000 and cnt[e[1]] < 400 and (e[1] not in ('DE', 'DN') or cnt[e[1]] < 200): print('  ', e)
                 for name in ('HX', 'HY', 'TX', 'TY'):
                     vals = sorted((int(b.label[2:].split('.')[0]), int(w.on(p))) for p, b in w.b.items()
                                   if b.label and b.label.startswith(name) and b.label.endswith('.S') and b.kind == 'solid')
@@ -213,6 +222,11 @@ while moves < MOVES:
         errors += 1; print('NO START'); break
     if ref.dead:
         errors += 1; print('controller continued after death'); break
+    togg = collections.Counter(e[1] for e in dev[dev_mark[0]:] if not e[1].startswith('PRESS') and e[1][:2] not in ('TX', 'TY', 'SX', 'SY', 'HX', 'HY'))
+    dev_mark[0] = len(dev)
+    ring = {k: v for k, v in togg.items() if v > 24}
+    if ring:
+        errors += 1; print('RINGING', ring); break
     pb = check_ports()
     if pb:
         print('PORT TIMING:', *pb[:6], sep='\n  ')

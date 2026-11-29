@@ -141,11 +141,14 @@ def build(ga, ports, Lr=260, base=40, force_new=()):
     t = lambda drum, key, pol='+': (drum, pol, T[key])
     R.group('fill')
     # ---------------- buttons: stretch to ~30 rt ----------------
-    for b in ('BN', 'BS', 'BE', 'BW'):
-        ga.gate(b + '1', [(b, '+')]); ga.gate(b + '2', [(b + '1', '+')])
-        ga.gate(b + 's', [(b, '+'), (b + '1', '+'), (b + '2', '+')])
-    ga.gate('BR1', [('BR', '+')]); ga.gate('BR2', [('BR1', '+')]); ga.gate('BR3', [('BR2', '+')])
-    ga.gate('BRs', [('BR', '+'), ('BR1', '+'), ('BR2', '+'), ('BR3', '+')])
+    # each press (10 rt) runs down its own drum; four taps 8 rt apart are OR'd, giving an
+    # exactly timed ~34 rt pulse (much longer than any RS-latch loop it has to flip)
+    for b in ('BN', 'BS', 'BE', 'BW', 'BR'):
+        ga.drum(b + '_dl')
+        ga.gate(b + '_dl', [(b, '+')], label=b + 'dl')
+        for i, tt in enumerate((8, 16, 24, 32)):
+            ga.gate(f'{b}{i + 1}', [(b + '_dl', '+', tt)])
+        ga.gate(b + 's', [(f'{b}{i}', '+') for i in range(1, 5)])
     # ---------------- direction register (reverse presses rejected) ----------------
     g('aE', [('BEs', '-'), ('DLW', '+')], nor=True)
     g('aW', [('BWs', '-'), ('DLE', '+')], nor=True)
@@ -289,7 +292,7 @@ def build(ga, ports, Lr=260, base=40, force_new=()):
     g('phi1S', [('P1H', '+'), ('sf1', '+')])
     g('phi2S', [('P2H', '+'), ('sf2', '+')])
     g('INC', [t('TK1', 'incr', '-'), ('EATL', '-')], nor=True)
-    g('RSTP', [t('RD', 'rfin')])
+    g('RSTP', [t('RD', 'rcstb')])
     ncopies = R.emit()
     for n, (row, to_u, extra) in ports['out'].items():
         ga.output(n, row, to_u, extra)

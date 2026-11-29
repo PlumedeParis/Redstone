@@ -1,0 +1,18 @@
+drum copies {'TK1': 7, 'TK2': 6, 'SD': 6, 'RD': 8}
+built + settled 987065 blocks 39 s
+server up 61 s
+Set the target tick rate to 200.0 per second
+[initial] mismatches: 0
+[move 0 start+300] mismatches: 0
+move 0 dir N gt 3800 wall 107
+[move 1 start+300] mismatches: 0
+move 1 dir W gt 9680 wall 150
+[move 2 start+300] mismatches: 0
+move 2 dir W gt 13500 wall 181
+[move 3 start+300] mismatches: 0
+move 3 dir N gt 17300 wall 212
+[move 4 start+300] mismatches: 0
+move 4 dir E gt 21120 wall 243
+no START (game over?)
+[final] mismatches: 0
+TOTAL mismatches 0
