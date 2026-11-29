@@ -1,0 +1,49 @@
+drum copies {'TK1': 7, 'TK2': 6, 'SD': 6, 'RD': 8}
+built + settled 987065 blocks 41 s
+server up 67 s
+Set the target tick rate to 200.0 per second
+[initial] mismatches: 0
+[restart+100] mismatches: 0
+[restart+200] mismatches: 0
+[restart+300] mismatches: 0
+[restart+400] mismatches: 0
+[restart+500] mismatches: 0
+[restart+600] mismatches: 0
+[restart+700] mismatches: 0
+[restart+800] mismatches: 0
+[restart+900] mismatches: 0
+[restart+1000] mismatches: 0
+[restart+1100] mismatches: 0
+[restart+1200] mismatches: 0
+[restart+1300] mismatches: 0
+[restart+1400] mismatches: 0
+[restart+1500] mismatches: 0
+[restart+1600] mismatches: 0
+[restart+1700] mismatches: 0
+[restart+1800] mismatches: 0
+[restart+1900] mismatches: 0
+[restart+2000] mismatches: 0
+[restart+2100] mismatches: 0
+[restart+2200] mismatches: 0
+[restart+2300] mismatches: 0
+[restart+2400] mismatches: 0
+[restart+2500] mismatches: 0
+[restart+2600] mismatches: 0
+[restart+2700] mismatches: 0
+[restart+2800] mismatches: 0
+[restart+2900] mismatches: 0
+[restart+3000] mismatches: 0
+[restart+3100] mismatches: 0
+[restart+3200] mismatches: 0
+[restart+3300] mismatches: 0
+[restart+3400] mismatches: 0
+[restart+3500] mismatches: 0
+[restart+3600] mismatches: 0
+[restart+3700] mismatches: 0
+[restart+3800] mismatches: 0
+[restart+3900] mismatches: 0
+[restart+4000] mismatches: 0
+[move 0 start+300] mismatches: 0
+move 0 dir N gt 9680 wall 436
+[final] mismatches: 0
+TOTAL mismatches 0

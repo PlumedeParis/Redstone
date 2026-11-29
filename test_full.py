@@ -9,6 +9,9 @@ N = int(sys.argv[1]) if len(sys.argv) > 1 else 4
 MOVES = int(sys.argv[2]) if len(sys.argv) > 2 else 10
 SEED = int(sys.argv[3]) if len(sys.argv) > 3 else 1
 TRACE = 'trace' in sys.argv
+HAM = 'ham' in sys.argv          # 4x4: follow a Hamiltonian cycle (always wins)
+HAMC = [(0, 1), (1, 1), (2, 1), (2, 2), (1, 2), (0, 2), (0, 3), (1, 3), (2, 3), (3, 3), (3, 2), (3, 1),
+        (3, 0), (2, 0), (1, 0), (0, 0)]
 rng = random.Random(SEED)
 t0 = time.time()
 w, plant, ga, T = machine_full.build(N)
@@ -53,6 +56,7 @@ class Ref:
         self.body = deque([(2, y0), (1, y0), (0, y0)])
         self.dirs = {(0, y0): 'E', (1, y0): 'E'}
         self.S = (1, y0); self.food = None; self.score = 0; self.fn = True; self.dead = False
+        self.won = False
     def stepS(self):
         sx, sy = self.S; self.S = ((sx + 1) % N, (sy + 1) % (N + 1))
     def search(self):
@@ -72,6 +76,8 @@ class Ref:
             self.dead = True; return 'dead'
         self.body.appendleft(nh)
         if eat: self.food = None; self.score += 1; self.fn = True
+        if len(self.body) == N * N:
+            self.won = True; return 'WIN'
         if self.fn: self.search()
         return 'eat' if eat else 'ok'
     def expected(self):
@@ -81,6 +87,21 @@ class Ref:
         if self.food: b[self.food] = (0, 1, 0)
         return b
 
+import score as _score
+DIGL = {}
+for p, b in w.b.items():
+    if b.kind == 'lamp' and b.label and b.label[:2] in ('H.', 'T.', 'U.'):
+        DIGL.setdefault(b.label[0], {}).setdefault(b.label.split('.')[1], []).append(p)
+INV = {''.join(sorted(v)): k for k, v in _score.GLYPH.items()}
+def score_value():
+    out = []
+    for dig in ('H', 'T', 'U'):
+        segs = ''.join(sorted(s for s, ps in DIGL.get(dig, {}).items() if all(w.on(q) for q in ps)))
+        if any(any(w.on(q) for q in ps) and not all(w.on(q) for q in ps) for ps in DIGL.get(dig, {}).values()):
+            return 'PARTIAL'
+        if dig == 'H': out.append('1' if segs == 'bc' else ('' if segs == '' else '?'))
+        else: out.append(str(INV.get(segs, '' if segs == '' else '?')))
+    return ''.join(out)
 def board():
     out = {}
     for r in range(N):
@@ -90,21 +111,30 @@ def board():
 def show(b):
     return '\n'.join(''.join('#' if b[(c, r)][0] else ('*' if b[(c, r)][1] else '.') for c in range(N)) for r in range(N))
 
-errors = 0; games = 0
+errors = 0; games = 0; wins = 0
 PORT = {k: p for k, p in probes.items()}
 plast = {k: w.on(p) for k, p in PORT.items()}
 pev = []            # (rt, key, value)
-DBG = ['SRCH', 'OCCL', 'FDMs', 'FDM', 'FSTB', 'STB', 'SUCC', 'START_s', 'START', 'sf1', 'sf2', 'RETRY', 'SELS', 'ndD0', 'selS']
+DBG = ['TD0L', 'TD1L', 'TXr', 'TYr', 'P1T', 'P2T', 'SELT', 'selT', 'SRCH', 'OCCL', 'FDMs', 'FDM', 'FSTB', 'STB', 'SUCC', 'START_s', 'START', 'sf1', 'sf2', 'RETRY', 'SELS', 'ndD0', 'selS']
 dlast = {n: False for n in DBG}
 dev = []
+allp = []
+TOK = {}
+for p, b in w.b.items():
+    if b.label and b.kind == 'solid' and b.label.endswith('.S') and b.label[:2] in ('HX', 'HY', 'TX', 'TY', 'SX', 'SY'):
+        TOK[p] = b.label[:-2]
+tlast = {p: False for p in TOK}
 def phook(wd):
+    for p in TOK:
+        v = wd.on(p)
+        if v != tlast[p]: tlast[p] = v; dev.append((wd.time // 2, TOK[p], v))
     for n in DBG:
         if n in pos:
             v = wd.on(pos[n])
             if v != dlast[n]: dlast[n] = v; dev.append((wd.time // 2, n, v))
     for k, p in PORT.items():
         v = wd.on(p)
-        if v != plast[k]: plast[k] = v; pev.append((wd.time // 2, k, v))
+        if v != plast[k]: plast[k] = v; pev.append((wd.time // 2, k, v)); allp.append((wd.time // 2, k, v))
 def check_ports():
     """data/sel stable around every STB pulse; P/M/nRST stable around phi pulses"""
     bad = []
@@ -157,6 +187,16 @@ press('BR'); ref = Ref(); cur = 'E'; nxt = 'E'
 moves = 0
 while moves < MOVES:
     dt = wait_start(12000)
+    if dt is None and ref.won:
+        w.run(2 * 300)
+        got = board(); exp = ref.expected(); sv = score_value()
+        ok = got == exp and sv == str(ref.score) and on('WINL') and not on('LOSE')
+        print('WIN reached:', 'OK' if ok else 'BAD', 'score', sv, 'WINL', on('WINL'), 'LOSE', on('LOSE'))
+        if not ok: errors += 1; print(show(got)); break
+        games += 1; wins += 1
+        press('BR'); ref = Ref(); cur = 'E'; nxt = 'E'; continue
+    if dt is not None and ref.won:
+        errors += 1; print('controller continued after WIN'); break
     if dt is None:
         if w.on(status['LOSE']) or not w.on(status['RUN']):
             if not ref.dead:
@@ -179,14 +219,17 @@ while moves < MOVES:
     if moves > 0 or games > 0:
         w.run(2 * 150, hook=phook)
         got = board(); exp = ref.expected()
+        sv = score_value()
+        if sv != str(ref.score):
+            errors += 1; print('SCORE MISMATCH', sv, 'expected', ref.score)
         if got != exp:
             errors += 1; print('MISMATCH at move', moves); print(show(got)); print('expected'); print(show(exp))
             print([(k, got[k], exp[k]) for k in got if got[k] != exp[k]][:6])
             t1 = w.time // 2
             for e in dev:
                 if e[0] > t1 - 4000: print('  ', e)
-            pe = [e for e in pev if e[0] > t1 - 4000]
-            for e in pe[-60:]: print('  P', e)
+            pe = [e for e in allp if e[0] > t1 - 4000]
+            for e in pe: print('  P', e)
             break
     else:
         w.run(2 * 150, hook=phook)
@@ -198,7 +241,11 @@ while moves < MOVES:
     opts = [d for d in 'NSEW' if d != OPP[cur]]
     safe = [d for d in opts if 0 <= hx + pd.DIRS[d][0] < N and 0 <= hy + pd.DIRS[d][1] < N
             and (hx + pd.DIRS[d][0], hy + pd.DIRS[d][1]) not in list(ref.body)[:-1]]
-    if safe and ref.food and rng.random() < 0.8:
+    if HAM:
+        cyc = HAMC
+        i = cyc.index((hx, hy)); nx_, ny_ = cyc[(i + 1) % len(cyc)]
+        d = [k for k, v in pd.DIRS.items() if (hx + v[0], hy + v[1]) == (nx_, ny_)][0]
+    elif safe and ref.food and rng.random() < 0.8:
         fx, fy = ref.food
         d = min(safe, key=lambda d: abs(hx + pd.DIRS[d][0] - fx) + abs(hy + pd.DIRS[d][1] - fy) + rng.random() * 0.5)
     elif rng.random() < 0.1:
@@ -211,4 +258,4 @@ while moves < MOVES:
     moves += 1
     print(f'move {moves} {cur} -> {res} score {ref.score} wall {round(time.time()-t_last,1)}s tick {dt}rt', flush=True)
     t_last = time.time()
-print('errors', errors, 'games', games, 'burnouts', w.burnouts[:3])
+print('errors', errors, 'games', games, 'wins', wins, 'burnouts', w.burnouts[:3])

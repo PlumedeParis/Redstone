@@ -67,7 +67,7 @@ def panel_cont(sc):
     return cont
 
 
-def build(N, Lr=150, display=False, with_score=True):
+def build(N, Lr=260, display=False, with_score=True):
     w = World()
     plant = machine.Plant(N, display=display)
     plant.build(World())            # geometry only (ports)

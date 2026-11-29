@@ -1,0 +1,217 @@
+drum copies {'TK1': 7, 'TK2': 6, 'SD': 6, 'RD': 8}
+built 986262 blocks 56.9 s; controller width 784
+move 1 E -> ok score 0 wall 9.8s tick 1460rt
+move 2 S -> ok score 0 wall 8.6s tick 2253rt
+move 3 W -> eat score 1 wall 7.2s tick 1418rt
+move 4 N -> ok score 1 wall 7.3s tick 1747rt
+move 5 E -> ok score 1 wall 7.1s tick 1966rt
+move 6 S -> ok score 1 wall 6.4s tick 1966rt
+move 7 S -> ok score 1 wall 6.7s tick 1976rt
+move 8 S -> ok score 1 wall 6.9s tick 1428rt
+move 9 E -> eat score 2 wall 7.7s tick 1418rt
+move 10 N -> ok score 2 wall 7.9s tick 1747rt
+move 11 E -> ok score 2 wall 8.2s tick 1418rt
+move 12 N -> ok score 2 wall 6.8s tick 1418rt
+move 13 E -> ok score 2 wall 8.7s tick 1418rt
+MISMATCH at move 13
+............
+..........*.
+............
+............
+............
+............
+.....##.....
+.....#......
+...##.......
+............
+............
+............
+expected
+............
+..........*.
+............
+............
+............
+............
+.....##.....
+....##......
+....#.......
+............
+............
+............
+[((4, 7), (0, 0, 0), (1, 0, 0)), ((3, 8), (1, 0, 0), (0, 0, 0))]
+   (24862, 'STB', True)
+   (24896, 'STB', False)
+   (25060, 'SELT', True)
+   (25135, 'selT', True)
+   (25249, 'TD0L', False)
+   (25252, 'TD0L', True)
+   (25277, 'STB', True)
+   (25301, 'TXr', True)
+   (25302, 'TYr', False)
+   (25304, 'TXr', False)
+   (25305, 'TYr', True)
+   (25311, 'STB', False)
+   (25359, 'SELT', False)
+   (25368, 'P1T', True)
+   (25402, 'P1T', False)
+   (25418, 'P2T', True)
+   (25434, 'selT', False)
+   (25452, 'P2T', False)
+   (25484, 'TY6', False)
+   (25485, 'TY7', True)
+   (25516, 'START', True)
+   (25550, 'START', False)
+   (25760, 'ndD0', False)
+   (25806, 'STB', True)
+   (25840, 'STB', False)
+   (25978, 'ndD0', True)
+   (26010, 'SX0', False)
+   (26011, 'SX1', True)
+   (26018, 'HY6', True)
+   (26019, 'HY7', False)
+   (26021, 'SY3', False)
+   (26022, 'SY4', True)
+   (26441, 'STB', True)
+   (26475, 'STB', False)
+   (26639, 'SELT', True)
+   (26714, 'selT', True)
+   (26828, 'TD0L', False)
+   (26856, 'STB', True)
+   (26880, 'TXr', True)
+   (26881, 'TYr', False)
+   (26890, 'STB', False)
+   (26938, 'SELT', False)
+   (26947, 'P1T', True)
+   (26981, 'P1T', False)
+   (26997, 'P2T', True)
+   (27013, 'selT', False)
+   (27031, 'P2T', False)
+   (27046, 'TX3', False)
+   (27047, 'TX4', True)
+   (27095, 'START', True)
+   (27129, 'START', False)
+   (27385, 'STB', True)
+   (27419, 'STB', False)
+   (27582, 'HX5', False)
+   (27583, 'HX6', True)
+   (27590, 'SX1', False)
+   (27591, 'SX2', True)
+   (27601, 'SY4', False)
+   (27602, 'SY5', True)
+   (28020, 'STB', True)
+   (28054, 'STB', False)
+   (28218, 'SELT', True)
+   (28293, 'selT', True)
+   (28435, 'STB', True)
+   (28469, 'STB', False)
+   (28517, 'SELT', False)
+   (28526, 'P1T', True)
+   (28560, 'P1T', False)
+   (28576, 'P2T', True)
+   (28592, 'selT', False)
+   (28610, 'P2T', False)
+   (28626, 'TX4', False)
+   (28627, 'TX5', True)
+   (28674, 'START', True)
+   (28708, 'START', False)
+  P (24879, ('TRUNK', 'STB'), True)
+  P (24913, ('TRUNK', 'STB'), False)
+  P (25000, ('TRUNK', 'dO'), True)
+  P (25157, ('TX', 'sel'), True)
+  P (25162, ('HX', 'sel'), False)
+  P (25164, ('TY', 'sel'), True)
+  P (25169, ('HY', 'sel'), False)
+  P (25294, ('TRUNK', 'STB'), True)
+  P (25328, ('TRUNK', 'STB'), False)
+  P (25338, ('TY', 'P'), False)
+  P (25341, ('TY', 'P'), True)
+  P (25343, ('TX', 'P'), True)
+  P (25346, ('TX', 'P'), False)
+  P (25424, ('TY', 'phi1'), True)
+  P (25456, ('TX', 'sel'), False)
+  P (25458, ('TY', 'phi1'), False)
+  P (25461, ('HX', 'sel'), True)
+  P (25463, ('TY', 'sel'), False)
+  P (25468, ('HY', 'sel'), True)
+  P (25473, ('TY', 'phi2'), True)
+  P (25507, ('TY', 'phi2'), False)
+  P (25729, ('HY', 'M'), True)
+  P (25732, ('HX', 'P'), False)
+  P (25773, ('TRUNK', 'dO'), False)
+  P (25783, ('TRUNK', 'dD1'), False)
+  P (25790, ('TRUNK', 'dD0'), False)
+  P (25823, ('TRUNK', 'STB'), True)
+  P (25857, ('TRUNK', 'STB'), False)
+  P (25953, ('SX', 'phi1'), True)
+  P (25956, ('HY', 'phi1'), True)
+  P (25960, ('SY', 'phi1'), True)
+  P (25987, ('SX', 'phi1'), False)
+  P (25990, ('HY', 'phi1'), False)
+  P (25991, ('TRUNK', 'dO'), True)
+  P (25994, ('SY', 'phi1'), False)
+  P (26001, ('TRUNK', 'dD1'), True)
+  P (26006, ('SX', 'phi2'), True)
+  P (26007, ('HY', 'phi2'), True)
+  P (26008, ('TRUNK', 'dD0'), True)
+  P (26013, ('SY', 'phi2'), True)
+  P (26040, ('SX', 'phi2'), False)
+  P (26041, ('HY', 'phi2'), False)
+  P (26047, ('SY', 'phi2'), False)
+  P (26378, ('TRUNK', 'dO'), False)
+  P (26458, ('TRUNK', 'STB'), True)
+  P (26492, ('TRUNK', 'STB'), False)
+  P (26579, ('TRUNK', 'dO'), True)
+  P (26736, ('TX', 'sel'), True)
+  P (26741, ('HX', 'sel'), False)
+  P (26743, ('TY', 'sel'), True)
+  P (26748, ('HY', 'sel'), False)
+  P (26873, ('TRUNK', 'STB'), True)
+  P (26907, ('TRUNK', 'STB'), False)
+  P (26917, ('TY', 'P'), False)
+  P (26922, ('TX', 'P'), True)
+  P (26990, ('TX', 'phi1'), True)
+  P (27024, ('TX', 'phi1'), False)
+  P (27035, ('TX', 'sel'), False)
+  P (27039, ('TX', 'phi2'), True)
+  P (27040, ('HX', 'sel'), True)
+  P (27042, ('TY', 'sel'), False)
+  P (27047, ('HY', 'sel'), True)
+  P (27073, ('TX', 'phi2'), False)
+  P (27308, ('HY', 'M'), False)
+  P (27311, ('HX', 'P'), True)
+  P (27352, ('TRUNK', 'dO'), False)
+  P (27402, ('TRUNK', 'STB'), True)
+  P (27436, ('TRUNK', 'STB'), False)
+  P (27523, ('HX', 'phi1'), True)
+  P (27532, ('SX', 'phi1'), True)
+  P (27539, ('SY', 'phi1'), True)
+  P (27557, ('HX', 'phi1'), False)
+  P (27566, ('SX', 'phi1'), False)
+  P (27570, ('TRUNK', 'dO'), True)
+  P (27573, ('SY', 'phi1'), False)
+  P (27573, ('HX', 'phi2'), True)
+  P (27585, ('SX', 'phi2'), True)
+  P (27592, ('SY', 'phi2'), True)
+  P (27607, ('HX', 'phi2'), False)
+  P (27619, ('SX', 'phi2'), False)
+  P (27626, ('SY', 'phi2'), False)
+  P (27957, ('TRUNK', 'dO'), False)
+  P (28037, ('TRUNK', 'STB'), True)
+  P (28071, ('TRUNK', 'STB'), False)
+  P (28158, ('TRUNK', 'dO'), True)
+  P (28315, ('TX', 'sel'), True)
+  P (28320, ('HX', 'sel'), False)
+  P (28322, ('TY', 'sel'), True)
+  P (28327, ('HY', 'sel'), False)
+  P (28452, ('TRUNK', 'STB'), True)
+  P (28486, ('TRUNK', 'STB'), False)
+  P (28569, ('TX', 'phi1'), True)
+  P (28603, ('TX', 'phi1'), False)
+  P (28614, ('TX', 'sel'), False)
+  P (28618, ('TX', 'phi2'), True)
+  P (28619, ('HX', 'sel'), True)
+  P (28621, ('TY', 'sel'), False)
+  P (28626, ('HY', 'sel'), True)
+  P (28652, ('TX', 'phi2'), False)
+errors 1 games 0 wins 0 burnouts []

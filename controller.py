@@ -133,7 +133,7 @@ class Resolver:
         return {d: len(c) for d, c in copies.items()}
 
 
-def build(ga, ports, Lr=150, base=40, force_new=()):
+def build(ga, ports, Lr=260, base=40, force_new=()):
     T = {k: v + base for k, v in times(Lr).items()}
     ga.port_kind = dict(ports.get('kind', {}))
     for n, (row, u, d) in ports['in'].items(): ga.input(n, row, u, d)
